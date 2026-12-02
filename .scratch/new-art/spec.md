@@ -1,6 +1,6 @@
 # New art: the repo owner's own mascot, About picture, footer band, and icon
 
-Status: ready-for-agent
+Status: resolved
 
 ## Problem Statement
 
@@ -81,7 +81,7 @@ The exported PNGs become the art's source, committed as they are (ADR 0009). The
   - across many seeds, every keycap in the pool turns up
   - the keycaps are drawn at 1×, pixel for pixel.
 - **The icon:** the `.exe` and the window carry the new icon, and `MascotArtTests`' icon test is re-pointed from the old face at a detail in the 16 px M keycap. `MocchiMacro.ico` holds 16, 32, 48, and 256 px images, and running `make-icon.cs` twice gives the same bytes.
-- **The live check** is updated to the new frame names and timings (the idle check times the blink, about every 6 s, the typing loop is 680 ms, and each reaction is compared frame by frame with what `MascotAnimation` plays), and the repo owner runs it. Its pixel-exact frame match covers the new art too: all 23 frames, the mascot's 17 and the About box's 6, differ from each other. Ticket 04 then reviews what the live check should cover, now that the animation viewer shows the animations and the tests check their timings.
+- **The live check** is updated to the new frame names and timings (the idle check times the blink, about every 6 s, the typing loop is 680 ms, and each reaction is compared frame by frame with what `MascotAnimation` plays), and the repo owner runs it. Its pixel-exact frame match covers the new art too: all 23 frames, the mascot's 17 and the About box's 6, differ from each other. Ticket 04 then reviewed what the live check should cover, now that the animation viewer shows the animations and the tests check their timings: the mascot checks stay as they are, Go cutting a reaction short is no longer checked, and it now also types into the fake game window moved partway through, minimized before Go, at 1280×720, and at 1440×900 between black bars.
 - **The animation viewer** has no automated tests of its own: it only shows what `MascotArt` and `MascotAnimation` give it, and those are tested. The test that checks the timings other programs read covers `AboutToOkMs`, which it uses.
 - **By hand,** by the repo owner, at real 100%, 125%, and 150% scaling:
   - the mascot is crisp in every animation, which the animation viewer shows all at once

@@ -1,7 +1,12 @@
 // The live check: runs the real tool against a fake game window and checks what its window really
-// does, which the automated tests can't, since they use neither the window nor the mouse. It
-// checks the mascot's animations frame by frame and where each click lands, for both games, ending
-// with a run over every key on each keyboard.
+// does, which the automated tests can't, since they use neither the window nor the mouse. For both
+// games it checks where each click lands, ending with a run over every key on each keyboard. On
+// MR2 DX it also types into the fake game window moved partway through, minimized before Go, and
+// at two sizes other than the reference one, 1280x720 and 1440x900 (with black bars), which the
+// typist must follow and scale to. Along the way it checks the mascot's animations frame by frame,
+// that every frame is drawn crisp, the status line after each kind of Go, the startup message when
+// the hotkey is taken, that typing takes about as long as its clicks, and that the window stays
+// responsive.
 //
 // It takes over the mouse for about two minutes, so it's run by hand, not with the tests:
 //   dotnet build mocchi-macro.slnx
@@ -12,7 +17,11 @@
 //
 // It can't show that the game accepts the clicks: the fake game window only records them. And the
 // expected click positions come from the tool's own layouts, so the screenshot under the marks is
-// what shows those layouts match the game.
+// what shows those layouts match the game. The fake game window puts its picture between black
+// bars the way the game is thought to in fullscreen, so the 1440x900 run can't show the game does.
+// It moves between two clicks, never during one's settle, when no typist could follow. And Go is
+// pressed with the tool in front, as a click on it would leave it, so the minimized run doesn't
+// show the hotkey restoring a game from behind another program.
 
 using System;
 using System.Collections.Generic;
@@ -39,6 +48,11 @@ namespace MocchiMacro.LiveCheck
 
         // How far measured times may be from the animation's, given timer ticks and captures.
         const int HoldToleranceMs = 300, TypingToleranceMs = 1000;
+
+        // How far the fake game window moves partway through typing. Every key is left of x 1250 in
+        // the 1600 px picture, so a typist that didn't follow would still click inside the window,
+        // where the check sees it miss, rather than on whatever is beside it.
+        const int MoveLeftPx = 100;
 
         // The animation's own times come from MascotAnimation, such as MascotAnimation.IdleLoopMs,
         // rather than copies here. So this checks the window plays them on time, not that they're
@@ -94,23 +108,29 @@ namespace MocchiMacro.LiveCheck
                 using (var fake = FakeGameWindow.Open(Game.Mr2Dx, tool))
                 {
                     Console.WriteLine();
-                    Console.WriteLine("Go on MR2 DX at 1 key/s");
-                    CheckGoRun(tool, watcher, fake, Game.Mr2Dx, typingRate: 1, watchAfterMs: 1000, pressedDuringHold: false);
+                    Console.WriteLine("Go on MR2 DX at 5 keys/s");
+                    // Watched long enough for the hold to end and the emoticon to pop up once.
+                    CheckGoRun(tool, watcher, fake, Game.Mr2Dx, typingRate: 5,
+                        watchAfterMs: MascotAnimation.SuccessToIdleMs + MascotAnimation.IdleLoopMs);
                     fake.SaveMarkedPicture(Path.Combine(OutputFolder, "mr2-clicks.png"));
 
-                    Console.WriteLine();
-                    Console.WriteLine("Go during the hold, on MR2 DX at 10 keys/s");
-                    // Watched long enough for the hold to end and the emoticon to pop up once.
-                    CheckGoRun(tool, watcher, fake, Game.Mr2Dx, typingRate: 10,
-                        watchAfterMs: MascotAnimation.SuccessToIdleMs + MascotAnimation.IdleLoopMs, pressedDuringHold: true);
+                    CheckMovedDuringTyping(tool, fake, Game.Mr2Dx);
+                    CheckMinimizedBeforeGo(tool, fake, Game.Mr2Dx);
                 }
+
+                CheckOtherSize(tool, Game.Mr2Dx, new Size(1280, 720), "mr2-1280x720.png");
+                CheckOtherSize(tool, Game.Mr2Dx, new Size(1440, 900), "mr2-1440x900.png");
+
+                // Those runs don't watch the mascot, so its success is still playing. Go would cut
+                // it short, which isn't checked, so the next run starts once it's over instead.
+                watcher.Watch(MascotAnimation.SuccessToIdleMs);
 
                 tool.SelectGame(Game.Mr1Dx);
                 using (var fake = FakeGameWindow.Open(Game.Mr1Dx, tool))
                 {
                     Console.WriteLine();
                     Console.WriteLine("Go on MR1 DX at 3 keys/s");
-                    CheckGoRun(tool, watcher, fake, Game.Mr1Dx, typingRate: 3, watchAfterMs: 1000, pressedDuringHold: false);
+                    CheckGoRun(tool, watcher, fake, Game.Mr1Dx, typingRate: 3, watchAfterMs: 1000);
                     fake.SaveMarkedPicture(Path.Combine(OutputFolder, "mr1-clicks.png"));
                 }
 
@@ -174,7 +194,7 @@ namespace MocchiMacro.LiveCheck
         }
 
         static void CheckGoRun(ToolWindow tool, MascotWatcher watcher, FakeGameWindow fake, Game game,
-            int typingRate, int watchAfterMs, bool pressedDuringHold)
+            int typingRate, int watchAfterMs)
         {
             tool.SetSearchText(SearchText);
             tool.SetTypingRate(typingRate);
@@ -211,11 +231,6 @@ namespace MocchiMacro.LiveCheck
             Show(typing.Take(3).ToList(), "  ...");
             Show(after);
 
-            if (pressedDuringHold)
-            {
-                Check(typing.Count > 0 && typing[0].Ms <= 200, "Go cuts the hold short and the loop starts at once");
-            }
-
             long expectedTypingMs = TypistStartMs + (BackspaceClicks + SearchText.Length - 1) * 1000 / typingRate + LastClickMs;
             Check(Near(typingEndMs, expectedTypingMs, TypingToleranceMs),
                 "Typing took about as long as its clicks (" + typingEndMs + " ms, expected about " + expectedTypingMs + ")");
@@ -223,7 +238,57 @@ namespace MocchiMacro.LiveCheck
             CheckReaction(after, "success-1", mascot => mascot.PlaySuccess(0), goBackMs + watchAfterMs);
 
             Check(tool.Status.StartsWith("Done"), "Status: " + tool.Status);
-            CheckClicks(fake.Clicks, ExpectedClicks(game, SearchText));
+            CheckClicks(fake.Clicks, ExpectedClicks(fake, game, SearchText));
+        }
+
+        // The move is made on a click, between two of the typist's, so every click is still due on
+        // its key. At 3 keys/s, so a person can see the cursor follow.
+        static void CheckMovedDuringTyping(ToolWindow tool, FakeGameWindow fake, Game game)
+        {
+            Console.WriteLine();
+            Console.WriteLine("The fake game window moved " + MoveLeftPx + " px left partway through, on " + game.Name);
+            CheckGoLands(tool, fake, game, typingRate: 3, beforeGo: () => fake.MoveLeftAfterClicks(BackspaceClicks + 3, MoveLeftPx));
+        }
+
+        // Go starts from the tool in front, as it does when a person clicks it or presses the
+        // hotkey, since the typist needs the front to give the game.
+        static void CheckMinimizedBeforeGo(ToolWindow tool, FakeGameWindow fake, Game game)
+        {
+            Console.WriteLine();
+            Console.WriteLine("The fake game window minimized before Go, on " + game.Name);
+            CheckGoLands(tool, fake, game, typingRate: 10, beforeGo: () =>
+            {
+                Check(fake.GiveFrontTo(tool.Handle), "The tool came to the front");
+                fake.Minimize();
+            });
+        }
+
+        static void CheckOtherSize(ToolWindow tool, Game game, Size clientSize, string pictureName)
+        {
+            Console.WriteLine();
+            Console.WriteLine("Go on " + game.Name + " in a " + clientSize.Width + "x" + clientSize.Height + " window");
+            tool.SelectGame(game);
+            using (var fake = FakeGameWindow.Open(game, tool, clientSize))
+            {
+                CheckGoLands(tool, fake, game, typingRate: 10);
+                fake.SaveMarkedPicture(Path.Combine(OutputFolder, pictureName));
+            }
+        }
+
+        // A Go on the fake keyboard, checked by its status line and where its clicks land, with no
+        // mascot watching. beforeGo runs once the clicks are cleared, just before Go is pressed.
+        static void CheckGoLands(ToolWindow tool, FakeGameWindow fake, Game game, int typingRate, Action beforeGo = null)
+        {
+            tool.SetSearchText(SearchText);
+            tool.SetTypingRate(typingRate);
+            fake.ClearClicks();
+            beforeGo?.Invoke();
+            tool.PressGo();
+            tool.WaitForGoDisabled();
+            tool.WaitForGoEnabled();
+
+            Check(tool.Status.StartsWith("Done"), "Status: " + tool.Status);
+            CheckClicks(fake.Clicks, ExpectedClicks(fake, game, SearchText));
         }
 
         // Every key a search text can use, over as many Go runs as the box's limit takes. The marks
@@ -262,7 +327,7 @@ namespace MocchiMacro.LiveCheck
                         doneRuns++;
                     }
 
-                    expected.AddRange(ExpectedClicks(game, searchText));
+                    expected.AddRange(ExpectedClicks(fake, game, searchText));
                 }
 
                 Check(doneRuns == searchTexts.Count, "Every Go run ended in Done (" + doneRuns + " of " + searchTexts.Count + ")");
@@ -345,16 +410,18 @@ namespace MocchiMacro.LiveCheck
             return changes;
         }
 
-        static IEnumerable<PointF> ExpectedClicks(Game game, string searchText) =>
-            Enumerable.Repeat(game.Layout.Backspace, BackspaceClicks).Concat(searchText.Select(game.Layout.KeyCenter));
+        // In the fake game window's own coordinates, which a move doesn't change.
+        static IEnumerable<PointF> ExpectedClicks(FakeGameWindow fake, Game game, string searchText) =>
+            Enumerable.Repeat(game.Layout.Backspace, BackspaceClicks).Concat(searchText.Select(game.Layout.KeyCenter))
+                .Select(fake.ToPicture);
 
         static void CheckClicks(IReadOnlyList<Point> clicks, IEnumerable<PointF> expectedClicks)
         {
             var expected = expectedClicks.ToList();
             Check(clicks.Count == expected.Count, "Clicked every key (" + clicks.Count + " of " + expected.Count + ")");
 
-            // The window is the reference size, so each click lands on the key's measured center,
-            // less the fraction the typist cuts off.
+            // Each click lands on the key's measured center scaled into the fake game window's
+            // picture, less the fraction the typist cuts off.
             int misses = clicks.Zip(expected, (click, key) => Math.Abs(click.X - key.X) <= 1 && Math.Abs(click.Y - key.Y) <= 1)
                 .Count(onKey => !onKey);
             Check(misses == 0, "Every click landed on its key (" + misses + " missed)");

@@ -35,7 +35,7 @@ MocchiMacro.AnimationViewer/bin/Debug/net48/MocchiMacro.AnimationViewer.exe
 
 ### The live check (don't run it unasked)
 
-`MocchiMacro.LiveCheck/bin/Debug/net48/MocchiMacro.LiveCheck.exe` runs the real tool against a fake game window and checks the mascot's frames and where each click lands. It takes over the mouse for about two minutes and fails if anything else touches the mouse or focus, so only a person starts it. It refuses to start while a real game is running. The header of `MocchiMacro.LiveCheck/Program.cs` says what it can and can't prove.
+`MocchiMacro.LiveCheck/bin/Debug/net48/MocchiMacro.LiveCheck.exe` runs the real tool against a fake game window and checks where each click lands, over every key on both keyboards and, on MR2 DX, with the fake game window moved, minimized, and at other sizes. It also checks the mascot's frames and the window's status line. It takes over the mouse for about two minutes and fails if anything else touches the mouse or focus, so only a person starts it. It refuses to start while a real game is running. The header of `MocchiMacro.LiveCheck/Program.cs` says what it can and can't prove.
 
 ### Regenerating the art
 

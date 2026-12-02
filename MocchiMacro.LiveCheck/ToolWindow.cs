@@ -134,6 +134,8 @@ namespace MocchiMacro.LiveCheck
 
         public void MoveTo(int left, int top) => SetWindowPos(window, IntPtr.Zero, left, top, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
 
+        public IntPtr Handle => window;
+
         // A round trip through the window's message loop, which stalls when the window would.
         public long MeasureReplyMs()
         {
@@ -231,6 +233,5 @@ namespace MocchiMacro.LiveCheck
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr SendMessage(IntPtr control, int message, IntPtr wParam, StringBuilder lParam);
         [DllImport("user32.dll")] static extern IntPtr SendMessageTimeout(IntPtr control, int message, IntPtr wParam, IntPtr lParam, uint flags, uint timeoutMs, out IntPtr result);
         [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr window, IntPtr insertAfter, int left, int top, int width, int height, uint flags);
-        [DllImport("user32.dll")] static extern bool PrintWindow(IntPtr window, IntPtr deviceContext, uint flags);
-    }
+        [DllImport("user32.dll")] static extern bool PrintWindow(IntPtr window, IntPtr deviceContext, uint flags);    }
 }

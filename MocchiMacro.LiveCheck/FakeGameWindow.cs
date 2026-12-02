@@ -1,12 +1,15 @@
-// A window that passes for the game: it has the game window's title and client size, and shows a
-// screenshot of that game's keyboard, so a person can watch the cursor land on each key. It marks
-// and records where each click lands, and does nothing else with it. It also marks, in blue, where
-// the layout puts Ent. (END in MR1 DX), which the typist never clicks, so a person can see by eye
-// whether that position sits on the key.
+// A window that passes for the game: it has the game window's title, and shows a screenshot of
+// that game's keyboard, so a person can watch the cursor land on each key. Its client area is the
+// reference size unless it's opened at another, and then it draws the screenshot the way the game
+// draws its picture: scaled into the largest 16:9 area that fits, centered between black bars.
+// It marks and records where each click lands, and does nothing else with it. It also marks, in
+// blue, where the layout puts Ent. (END in MR1 DX), which the typist never clicks, so a person can
+// see by eye whether that position sits on the key.
 // It stays on top of everything, so the typist's clicks can't reach another program.
 
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Drawing;
 using System.IO;
 using System.Linq;
@@ -19,7 +22,7 @@ namespace MocchiMacro.LiveCheck
     sealed class FakeGameWindow : Form
     {
         // The screenshots are 1602x927, the client area plus the window's border and title bar. The
-        // key positions were measured from this part, so it's what shows at the window's own size.
+        // key positions were measured from this part, so it's what shows in the picture.
         static readonly Rectangle ClientAreaInScreenshot =
             new Rectangle(1, 26, KeyboardLayout.ReferenceWidth, KeyboardLayout.ReferenceHeight);
 
@@ -29,36 +32,44 @@ namespace MocchiMacro.LiveCheck
         readonly Bitmap screenshot;
         readonly List<Point> clicks = new List<Point>();
 
-        // The window is the reference size, so the layout's position is the window's own.
+        // Where Ent. is in the picture.
         readonly PointF enter;
 
-        FakeGameWindow(Game game)
+        // A move asked for by MoveLeftAfterClicks, made once that many clicks are in. 0 means none.
+        int moveAfterClicks, moveLeftPx;
+
+        FakeGameWindow(Game game, Size clientSize)
         {
             screenshot = new Bitmap(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "screenshots", game.WindowTitle + ".png"));
-            enter = game.Layout.Enter;
             Text = game.WindowTitle;
-            ClientSize = ClientAreaInScreenshot.Size;
+            ClientSize = clientSize;
+            Picture = PictureIn(clientSize);
+            enter = ToPicture(game.Layout.Enter);
             FormBorderStyle = FormBorderStyle.FixedSingle;
             MaximizeBox = false;
             TopMost = true;
             DoubleBuffered = true;
+            BackColor = Color.Black;
 
             Rectangle screen = Screen.PrimaryScreen.WorkingArea;
             StartPosition = FormStartPosition.Manual;
             Location = new Point(screen.Right - Width - ScreenMargin, screen.Top + (screen.Height - Height) / 2);
         }
 
+        public static FakeGameWindow Open(Game game, ToolWindow tool) =>
+            Open(game, tool, new Size(KeyboardLayout.ReferenceWidth, KeyboardLayout.ReferenceHeight));
+
         // Opens on its own thread, since a window needs a message loop running to take clicks. It's
         // brought to the front with a real click, because a program in the background can't just
         // take the front, and the tool sits to its left where it can be seen.
-        public static FakeGameWindow Open(Game game, ToolWindow tool)
+        public static FakeGameWindow Open(Game game, ToolWindow tool, Size clientSize)
         {
             FakeGameWindow window = null;
             using (var shown = new ManualResetEventSlim())
             {
                 var messageLoop = new Thread(() =>
                 {
-                    window = new FakeGameWindow(game);
+                    window = new FakeGameWindow(game, clientSize);
                     window.Shown += (sender, e) => shown.Set();
                     Application.Run(window);
                 });
@@ -82,13 +93,46 @@ namespace MocchiMacro.LiveCheck
             return window;
         }
 
+        // The game's 16:9 picture in the client area: all of it unless the window isn't 16:9.
+        public Rectangle Picture { get; }
+
         public IReadOnlyList<Point> Clicks => (List<Point>)Invoke((Func<List<Point>>)(() => clicks.ToList()));
 
+        // Also drops a move not yet made, so one asked for in a run that ended early can't carry
+        // into the next.
         public void ClearClicks() => Invoke((Action)(() =>
         {
             clicks.Clear();
+            moveAfterClicks = 0;
             Invalidate();
         }));
+
+        // Made on the click itself, on this window's own thread, so the move falls between two of
+        // the typist's clicks. Made from outside at some moment, it could fall in a click's settle,
+        // after the typist read where the window was, and that press would rightly miss.
+        public void MoveLeftAfterClicks(int clickCount, int leftPx) => Invoke((Action)(() =>
+        {
+            moveAfterClicks = clickCount;
+            moveLeftPx = leftPx;
+        }));
+
+        public void Minimize() => Invoke((Action)(() => WindowState = FormWindowState.Minimized));
+
+        // Windows lets only the thread whose window is in front give the front away, so it's given
+        // from this window's own thread while this window is in front; from the check's thread it
+        // was refused. The switch can lag the call, so this waits up to a second for it. Says
+        // whether the other window got there.
+        public bool GiveFrontTo(IntPtr otherWindow)
+        {
+            Invoke((Action)(() => SetForegroundWindow(otherWindow)));
+            var clock = Stopwatch.StartNew();
+            while (GetForegroundWindow() != otherWindow && clock.ElapsedMilliseconds < 1000)
+            {
+                Thread.Sleep(10);
+            }
+
+            return GetForegroundWindow() == otherWindow;
+        }
 
         public void SaveMarkedPicture(string path) => Invoke((Action)(() =>
         {
@@ -96,6 +140,7 @@ namespace MocchiMacro.LiveCheck
             {
                 using (var graphics = Graphics.FromImage(picture))
                 {
+                    graphics.Clear(BackColor);
                     Draw(graphics);
                 }
 
@@ -103,10 +148,21 @@ namespace MocchiMacro.LiveCheck
             }
         }));
 
+        // Where a key's center, measured at the reference size, is in this window's picture.
+        public PointF ToPicture(PointF key) => new PointF(
+            Picture.Left + key.X * Picture.Width / KeyboardLayout.ReferenceWidth,
+            Picture.Top + key.Y * Picture.Height / KeyboardLayout.ReferenceHeight);
+
         protected override void OnMouseDown(MouseEventArgs e)
         {
             base.OnMouseDown(e);
             clicks.Add(e.Location);
+            if (moveAfterClicks > 0 && clicks.Count == moveAfterClicks)
+            {
+                Left -= moveLeftPx;
+                moveAfterClicks = 0;
+            }
+
             Invalidate();
         }
 
@@ -118,7 +174,7 @@ namespace MocchiMacro.LiveCheck
 
         void Draw(Graphics graphics)
         {
-            graphics.DrawImage(screenshot, ClientRectangle, ClientAreaInScreenshot, GraphicsUnit.Pixel);
+            graphics.DrawImage(screenshot, Picture, ClientAreaInScreenshot, GraphicsUnit.Pixel);
             using (var enterMark = new Pen(Color.Blue, 3))
             {
                 graphics.DrawEllipse(enterMark, enter.X - MarkRadius, enter.Y - MarkRadius, MarkRadius * 2, MarkRadius * 2);
@@ -131,6 +187,15 @@ namespace MocchiMacro.LiveCheck
                     graphics.DrawEllipse(mark, click.X - MarkRadius, click.Y - MarkRadius, MarkRadius * 2, MarkRadius * 2);
                 }
             }
+        }
+
+        // The largest 16:9 area that fits in the client area, centered. Worked out here on its own,
+        // not with the typist's code, so the check doesn't take the typist's word for where it is.
+        static Rectangle PictureIn(Size client)
+        {
+            int width = Math.Min(client.Width, client.Height * KeyboardLayout.ReferenceWidth / KeyboardLayout.ReferenceHeight);
+            int height = width * KeyboardLayout.ReferenceHeight / KeyboardLayout.ReferenceWidth;
+            return new Rectangle((client.Width - width) / 2, (client.Height - height) / 2, width, height);
         }
 
         // Disposing comes from the check's thread, but a window can only be closed from its own.
@@ -168,5 +233,6 @@ namespace MocchiMacro.LiveCheck
         [DllImport("user32.dll")] static extern bool SetCursorPos(int x, int y);
         [DllImport("user32.dll")] static extern void mouse_event(uint flags, int x, int y, uint data, IntPtr extraInfo);
         [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+        [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr window);
     }
 }
