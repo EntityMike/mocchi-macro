@@ -22,9 +22,11 @@ Parent: [spec](../spec.md)
 
 It writes byte-for-byte the same file on every run, and it refuses PNGs that aren't the expected size. Like `make-art.cs`, it's compiled with the C# 5 `csc.exe` that ships with .NET Framework, so it can't use newer syntax, and its header gives the commands to build and run it from the repo root in Git Bash. The ICO-writing code can be taken from `../make-art/make-art.cs`.
 
-**The project.** Move the icon from `art/Mocchi.ico` to `art/icon/Mocchi.ico`: the main project's `ApplicationIcon` and its embedded icon resource both point at the new path. Update `MascotArt.LoadIcon`'s comment, which mentions the hand-placed 16 px face.
+**The project.** Move the icon from `art/Mocchi.ico` to `art/icon/Mocchi.ico`: the main project's `ApplicationIcon` and its embedded icon resource both point at the new path. Update `MascotArt`'s header, which gives the old path, and `LoadIcon`'s comment, which mentions the hand-placed 16 px face.
 
-**Docs.** In `CLAUDE.md`, "Regenerating the art" becomes "Regenerating the icon", pointing to `make-icon.cs`'s header. The art section says the icon is the only art that's generated.
+**The tests.** `MascotArtTests`' `LoadIconGivesTheHandPlacedFaceAtSmallSize` checks pixels of the old face, so re-point it, and its name and comment, at a detail in the new 16 px M keycap that a shrunken 32 would blur.
+
+**Docs.** In `CLAUDE.md`, "Regenerating the art" keeps its paragraph on re-exporting PNGs, and the paragraph about the archived script becomes how to remake the icon, pointing to `make-icon.cs`'s header. The art section says the icon is the only art that's generated, and no longer says any art came from the archived script.
 
 ## Acceptance criteria
 
@@ -34,7 +36,8 @@ It writes byte-for-byte the same file on every run, and it refuses PNGs that are
 - [ ] `make-icon.cs` refuses a PNG of the wrong size.
 - [ ] The built `.exe` shows the M keycap in Explorer, and the window shows it in its title bar and the taskbar.
 - [ ] The repo owner checked the icon at real 100%, 125%, and 150% scaling.
-- [ ] The automated tests pass, including the icon test in `MascotArtTests`.
+- [ ] Deferred from ticket 01: at real 125% and 150% scaling, the mascot is crisp in every animation and the About box's picture is crisp. The animation viewer shows every animation at once, but check the About box itself too.
+- [ ] The automated tests pass, including the re-pointed icon test in `MascotArtTests`.
 
 ## User stories covered
 

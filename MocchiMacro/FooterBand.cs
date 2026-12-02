@@ -1,6 +1,6 @@
 // The footer band: a still strip of pixel-art grass along the bottom of the window. It's built
-// from the tiles in art/footer-band.txt, laid side by side in that file's order; art/make-art.cs
-// says how the tiles become the embedded PNGs.
+// from the tiles in art/footer-band.txt, laid side by side in that file's order. The tiles' PNGs
+// were made from that file by a script now archived outside the repo.
 
 using System.Collections.Generic;
 using System.Drawing;

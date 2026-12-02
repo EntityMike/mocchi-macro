@@ -2,4 +2,5 @@
   <Project Path="MocchiMacro/MocchiMacro.csproj" Id="89b75152-6a97-4104-9cbd-7b0658109206" />
   <Project Path="MocchiMacro.Tests/MocchiMacro.Tests.csproj" />
   <Project Path="MocchiMacro.LiveCheck/MocchiMacro.LiveCheck.csproj" />
+  <Project Path="MocchiMacro.AnimationViewer/MocchiMacro.AnimationViewer.csproj" />
 </Solution>

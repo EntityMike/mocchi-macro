@@ -8,7 +8,7 @@ Parent: [spec](../spec.md)
 
 ## What to build
 
-**The art.** Copy the repo owner's 76 `keycap-*.png` exports into `art/png/` under their export names. Remove `footer-band.txt` and the `footer-band-*.png` tiles. In the main project's resources, the keycaps replace the tiles: exclude `keycap-*` from the mascot frames' glob and embed them on their own.
+**The art.** Copy the repo owner's 76 `keycap-*.png` exports into `art/png/` under their export names. They're in the same export folder as ticket 01's frames; get it from the repo owner, and don't write its path anywhere in the repo. Remove `footer-band.txt` and the `footer-band-*.png` tiles. In the main project's resources, the keycaps replace the tiles: exclude `keycap-*` from the mascot frames' glob and embed them on their own. The test project's copy of `art/*.txt`, there only for the `order` line, goes too.
 
 **The band.** `FooterBand` builds the row once at startup, as now, but from keycaps picked at random:
 
@@ -21,7 +21,11 @@ Parent: [spec](../spec.md)
 
 **The window.** The footer row grows from 18 to 26 px at 100%, so the window is 8 px taller. Above 100% the row still scales with the window while the band stays 26 px, on the row's bottom edge. The update notice still takes the band's place, centered in the row.
 
-**Docs.** Update `CLAUDE.md`'s description of `FooterBand`: no `order` line, random keycaps, and drawn at 1×.
+**Docs and comments.** Wherever the footer band is still grass tiles, it becomes keycaps:
+
+- `CLAUDE.md`'s art section: the embedded resources, the `FooterBand` bullet (no `order` line, random keycaps, drawn at 1×), and the bullet about art made by the archived script. In "Regenerating the art", keycaps are re-exported like the mascot's frames, and only the icon is left in the paragraph about the archived script.
+- The header comments of `FooterBand` and `MainWindow`, and `MainWindow`'s comment on the footer row's height.
+- `MascotArt`'s header and `LoadEnlarged`'s comment, which say the footer band's tiles are enlarged there too.
 
 ## Acceptance criteria
 

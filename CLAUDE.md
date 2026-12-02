@@ -13,7 +13,7 @@ Use the words defined in `GLOSSARY.md` in code, comments, tickets, and commit me
 Run from the repo root in Git Bash.
 
 ```bash
-# Build all three projects
+# Build every project
 dotnet build mocchi-macro.slnx
 
 # Run every test (build first; the test project is its own executable)
@@ -25,6 +25,9 @@ MocchiMacro.Tests/bin/Debug/net48/MocchiMacro.Tests.exe --filter "Name=TypesTheM
 
 # Run the tool
 MocchiMacro/bin/Debug/MocchiMacro.exe
+
+# Play every mascot animation, and the About box's art, side by side in a loop
+MocchiMacro.AnimationViewer/bin/Debug/net48/MocchiMacro.AnimationViewer.exe
 ```
 
 - `dotnet test` doesn't work here: the tests use MSTest's own runner (`EnableMSTestRunner`), which the .NET 10 SDK's `dotnet test` refuses without extra opt-in. Run the test `.exe` instead.
@@ -36,7 +39,9 @@ MocchiMacro/bin/Debug/MocchiMacro.exe
 
 ### Regenerating the art
 
-The header of `art/make-art.cs` has the commands. It's compiled with the C# 5 `csc.exe` that ships with .NET Framework, so it can't use newer syntax.
+There's nothing to regenerate for the mascot or the About box's art: re-export the PNG from the pixel-art editor into `art/png/` under the same name, then build and look it over in the animation viewer. A new frame name also needs its line in `MascotAnimation`.
+
+The footer band's tiles and `art/Mocchi.ico` can't be remade from the repo for now. The script that made them is archived outside it, and the keycap footer band and the M keycap icon will replace them.
 
 ### Releasing
 
@@ -64,16 +69,17 @@ Stand-ins (`@` for ○ and so on) are swapped by the search text box in `MainWin
 
 Settings are saved once on close, not on each change. Rapid rewrites of `user.config` got the tool suspended by anti-ransomware software.
 
-### The art: text grids to the mascot and the footer band
+### The art: exported PNGs to the mascot and the footer band
 
-- `art/*.txt` pixel grids are the source of truth. `art/make-art.cs` turns them into `art/png/*.png` and `art/Mocchi.ico`, which are committed. Never edit the PNGs or the icon by hand.
-- The main project embeds those files as resources: the mascot's frames as `Mascot.<frame>.png`, the footer band's tiles as `footer-band-<n>.png`, and `Mocchi.ico`. `MascotArt` loads them and enlarges them 3× without smoothing.
-- `MascotAnimation` picks the frame from the time passed in, with no clock or window of its own. Its timings are copied from each grid file's `play` line, and a test fails if the two differ, so change them together.
-- `FooterBand` lays the tiles side by side, in the order copied from `art/footer-band.txt`'s `order` line, into one image as wide as the footer row. It's built once at startup. As with `play` lines, a test fails if the two orders differ. `make-art.cs` refuses tiles whose edge columns don't match, since any tile can sit beside any other.
+- The PNGs in `art/png/` are the source of truth (ADR 0009): the repo owner draws them in a pixel-art editor and exports them under the names the code uses, and they're committed as they are. Change them by re-exporting, never by editing the committed files. `art/README.md` has the art's terms.
+- The main project embeds them as resources: the mascot's frames and the About box's art as `Mascot.<frame>.png`, the footer band's tiles as `footer-band-<n>.png`, and `Mocchi.ico`. `MascotArt` loads them and enlarges them 3× without smoothing.
+- `MascotAnimation` picks the frame from the time passed in, with no clock or window of its own, for the mascot and for the About box's art. Their timings live only there. A test plays every animation through and loads each frame it names, so a missing or misspelled PNG fails a test rather than the window.
+- `FooterBand` lays the tiles side by side, in the order copied from `art/footer-band.txt`'s `order` line, into one image as wide as the footer row. It's built once at startup. A test fails if the two orders differ.
+- The footer band's tiles and `art/Mocchi.ico` were made from text grids by a script that's no longer in the repo; "Regenerating the art" says what that means for now.
 
 ### Project constraints worth knowing
 
-- **`MocchiMacro.csproj` is an old-style project.** A new `.cs` file isn't compiled until it has its own `<Compile Include="..." />` line. The Tests and LiveCheck projects are SDK-style and pick files up by themselves.
+- **`MocchiMacro.csproj` is an old-style project.** A new `.cs` file isn't compiled until it has its own `<Compile Include="..." />` line. The other projects are SDK-style and pick files up by themselves.
 - **C# 7.3** throughout (the .NET Framework 4.8 default): tuples are fine; nullable reference types, records, switch expressions, and `using` declarations aren't.
 - **The tool ships as one `.exe`** with nothing next to it. Art is embedded, DPI awareness is declared in `app.manifest` rather than a config file, and no NuGet packages are referenced by the main project. Keep it that way.
 - **DPI.** The tool is PerMonitorV2 aware so click points are real pixels. The window uses `AutoScaleMode.Dpi` and sets its font after `InitializeComponent`; comments in `MainWindow.cs` say what broke otherwise.

@@ -13,9 +13,9 @@
 // so the organizer can type the next one over it. It's Ctrl+Alt+Shift+M, or a fallback when
 // another program already has that, or none when all three are taken; a label under the
 // typing rate shows which, and the status line says so at startup when it isn't the default.
-// The mascot stands to the left of the controls and reacts to Go: it curls in a loop while Go
-// types, then hops if the outcome is Done and droops on any problem, including an empty box.
-// Startup messages don't make it droop, since that's only about Go.
+// The mascot stands to the left of the controls and reacts to Go: its hands type in a loop
+// while Go types, then it plays success if the outcome is Done and error otherwise, including
+// an empty box. Startup messages don't make it play error, since that's only about Go.
 // The title bar shows the tool's version, such as "Mocchi Macro 1.0.0".
 // A footer row along the bottom shows the footer band, a still strip of pixel-art grass. At
 // startup the tool asks GitHub for its latest release; if it's newer, the update notice, a link
@@ -217,8 +217,8 @@ namespace MocchiMacro
             // With nothing to type, Go would only clear the monster field.
             if (searchTextBox.TextLength == 0)
             {
-                ShowStatus("Type a search text first.", ProblemColor);
-                mascotAnimation.PlayProblem(MascotNowMs);
+                ShowStatus("Type a search text first.", ErrorColor);
+                mascotAnimation.PlayError(MascotNowMs);
                 return;
             }
 
@@ -238,13 +238,13 @@ namespace MocchiMacro
                 string description = DescribeOutcome(outcome, game, searchText);
                 if (outcome == TypingOutcome.Done)
                 {
-                    ShowStatus(description, DoneColor);
-                    mascotAnimation.PlayDone(MascotNowMs);
+                    ShowStatus(description, SuccessColor);
+                    mascotAnimation.PlaySuccess(MascotNowMs);
                 }
                 else
                 {
-                    ShowStatus(description, ProblemColor);
-                    mascotAnimation.PlayProblem(MascotNowMs);
+                    ShowStatus(description, ErrorColor);
+                    mascotAnimation.PlayError(MascotNowMs);
                 }
             }
             finally
@@ -253,10 +253,10 @@ namespace MocchiMacro
             }
         }
 
-        // Problems use the dropped-characters note's red, so red means one thing across the window.
-        // Done is a dark green, about as easy to read on the window's gray as that red.
-        Color ProblemColor => droppedNoteLabel.ForeColor;
-        static readonly Color DoneColor = Color.DarkGreen;
+        // Errors use the dropped-characters note's red, so red means one thing across the window.
+        // Success is a dark green, about as easy to read on the window's gray as that red.
+        Color ErrorColor => droppedNoteLabel.ForeColor;
+        static readonly Color SuccessColor = Color.DarkGreen;
 
         void ShowStatus(string text, Color color)
         {
@@ -428,11 +428,11 @@ namespace MocchiMacro
             string defaultHotkey = HotkeyCombinations[0].Name;
             if (hotkeyName == null)
             {
-                ShowStatus("All three hotkeys are taken by other programs, so there's no hotkey. Typing still works.", ProblemColor);
+                ShowStatus("All three hotkeys are taken by other programs, so there's no hotkey. Typing still works.", ErrorColor);
             }
             else if (hotkeyName != defaultHotkey)
             {
-                ShowStatus(defaultHotkey + " is taken by another program, so the hotkey is " + hotkeyName + ".", ProblemColor);
+                ShowStatus(defaultHotkey + " is taken by another program, so the hotkey is " + hotkeyName + ".", ErrorColor);
             }
         }
 

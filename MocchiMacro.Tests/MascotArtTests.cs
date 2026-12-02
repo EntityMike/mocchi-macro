@@ -1,6 +1,8 @@
 // Mascot art tests: a frame comes out of the .exe at 96 px, with its pixels enlarged into sharp,
 // square blocks, and the icon is embedded for the window and set on the .exe itself.
 
+using System;
+using System.Collections.Generic;
 using System.Drawing;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
@@ -9,16 +11,16 @@ namespace MocchiMacro.Tests
     [TestClass]
     public class MascotArtTests
     {
-        // Checked against the grid in art/idle.txt. Frame 1's eye highlight is one white pixel at
-        // column 10, row 9, with skin above it and outline on the other three sides, so smoothing
+        // Checked against art/png/idle-1.png. The left hand's first fingernail is one pixel at
+        // column 6, row 21, with outline to its left, right, and top and skin below, so smoothing
         // or a half-pixel shift would change its block or the pixels just outside it.
         [TestMethod]
         public void LoadFrameEnlargesEachPixelIntoASharpSquareBlock()
         {
             const int blockSize = 3;
-            var white = Color.FromArgb(0xFF, 0xFF, 0xFF);
-            var outline = Color.FromArgb(0x3A, 0x24, 0x30);
-            var skin = Color.FromArgb(0xF5, 0xC9, 0xC6);
+            var nail = Color.FromArgb(0xD8, 0xA0, 0x66);
+            var outline = Color.FromArgb(0x00, 0x00, 0x00);
+            var skin = Color.FromArgb(0xED, 0xC3, 0x9A);
 
             using (Bitmap frame = MascotArt.LoadFrame("idle-1"))
             {
@@ -26,23 +28,62 @@ namespace MocchiMacro.Tests
                 Assert.AreEqual(96, frame.Height);
                 Assert.AreEqual(0, frame.GetPixel(0, 0).A, "The corner should be transparent.");
 
-                int left = 10 * blockSize, top = 9 * blockSize;
+                int left = 6 * blockSize, top = 21 * blockSize;
                 for (int y = top; y < top + blockSize; y++)
                 {
                     for (int x = left; x < left + blockSize; x++)
                     {
-                        AssertPixel(white, frame, x, y);
+                        AssertPixel(nail, frame, x, y);
                     }
                 }
 
                 AssertPixel(outline, frame, left - 1, top);
                 AssertPixel(outline, frame, left + blockSize, top);
-                AssertPixel(skin, frame, left, top - 1);
-                AssertPixel(outline, frame, left, top + blockSize);
+                AssertPixel(outline, frame, left, top - 1);
+                AssertPixel(skin, frame, left, top + blockSize);
             }
         }
 
-        // Checked against the grid in art/icon-16.txt. Its left eye has a white pixel at column 3,
+        // Every frame MascotAnimation can name, found by playing each animation through, the
+        // About box's included, is embedded, so a misspelled or missing PNG fails here rather
+        // than crashing a window.
+        [TestMethod]
+        public void EveryFrameTheWindowsShowIsEmbedded()
+        {
+            var names = new SortedSet<string>();
+            for (long ms = 0; ms < 10000; ms++)
+            {
+                names.Add(MascotAnimation.AboutFrameAt(ms));
+            }
+
+            var plays = new List<Action<MascotAnimation>>
+            {
+                mascot => { },
+                mascot => mascot.PlayTyping(0),
+                mascot => mascot.PlaySuccess(0),
+                mascot => mascot.PlayError(0),
+            };
+            foreach (Action<MascotAnimation> play in plays)
+            {
+                var mascot = new MascotAnimation();
+                play(mascot);
+                // Long enough for every animation to go all the way round, holds included.
+                for (long ms = 0; ms < 10000; ms++)
+                {
+                    names.Add(mascot.FrameAt(ms));
+                }
+            }
+
+            foreach (string name in names)
+            {
+                using (Bitmap frame = MascotArt.LoadFrame(name))
+                {
+                    Assert.AreEqual(96, frame.Width, name);
+                }
+            }
+        }
+
+        // Checked against the 16 px face in art/Mocchi.ico. Its left eye has a white pixel at column 3,
         // row 8, with outline to its right and skin to its left, so a face shrunk from a larger
         // size would blur them.
         [TestMethod]

@@ -1,0 +1,19 @@
+<!--
+  The animation viewer: a window that plays the mascot's animations and the About box's art side
+  by side at their real speeds, over and over. Program.cs says how to run it.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <OutputType>WinExe</OutputType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The frames and timings come from the tool itself, so the viewer shows what it would. -->
+    <ProjectReference Include="..\MocchiMacro\MocchiMacro.csproj" />
+    <Reference Include="System.Drawing" />
+    <Reference Include="System.Windows.Forms" />
+  </ItemGroup>
+
+</Project>

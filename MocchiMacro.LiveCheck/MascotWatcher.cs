@@ -37,8 +37,9 @@ namespace MocchiMacro.LiveCheck
         // Each frame as it should look on screen: every art pixel a square block, over the window's
         // background, which shows at the transparent corner of whichever frame is up now. It's built
         // from the raw PNGs rather than with MascotArt.LoadFrame, or a LoadFrame that blurred would
-        // match its own blur here. Sorted, and only the first name kept for a picture, so typing-1,
-        // the same picture as idle-1, is reported as idle-1.
+        // match its own blur here. Sorted, and only the first name kept for a picture, so two
+        // frames drawn the same would always be reported by the same name. The current frames
+        // all differ.
         void LoadFrames()
         {
             Color background;

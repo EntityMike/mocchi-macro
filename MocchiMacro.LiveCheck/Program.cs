@@ -40,9 +40,9 @@ namespace MocchiMacro.LiveCheck
         // How far measured times may be from the animation's, given timer ticks and captures.
         const int HoldToleranceMs = 300, TypingToleranceMs = 1000;
 
-        // The animation's own times, from art/*.txt: the frames' length plus the 2 s hold.
-        const int DoneToIdleMs = 510 + 2000, ProblemToIdleMs = 500 + 2000;
-        const int TypingLoopMs = 800, LongestTypingFrameMs = 240;
+        // The animation's own times come from MascotAnimation, such as MascotAnimation.IdleLoopMs,
+        // rather than copies here. So this checks the window plays them on time, not that they're
+        // the chosen ones: MascotAnimationTests does that.
 
         public static readonly string OutputFolder = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "live-check-output");
 
@@ -100,7 +100,9 @@ namespace MocchiMacro.LiveCheck
 
                     Console.WriteLine();
                     Console.WriteLine("Go during the hold, on MR2 DX at 10 keys/s");
-                    CheckGoRun(tool, watcher, fake, Game.Mr2Dx, typingRate: 10, watchAfterMs: 6000, pressedDuringHold: true);
+                    // Watched long enough for the hold to end and the emoticon to pop up once.
+                    CheckGoRun(tool, watcher, fake, Game.Mr2Dx, typingRate: 10,
+                        watchAfterMs: MascotAnimation.SuccessToIdleMs + MascotAnimation.IdleLoopMs, pressedDuringHold: true);
                 }
 
                 tool.SelectGame(Game.Mr1Dx);
@@ -132,14 +134,16 @@ namespace MocchiMacro.LiveCheck
             Console.WriteLine("Idle, with a startup message showing");
             Check(tool.Status.Contains("taken"), "The startup message shows: " + tool.Status);
 
-            List<(long Ms, string Frame)> timeline = watcher.Watch(7000);
+            // Long enough to see the face blink twice wherever in the loop the watch starts.
+            List<(long Ms, string Frame)> timeline = watcher.Watch(2 * MascotAnimation.IdleLoopMs + 900);
             Show(timeline);
-            Check(timeline.All(shown => shown.Frame.StartsWith("idle")), "Only idle frames, so no droop");
+            Check(timeline.All(shown => shown.Frame.StartsWith("idle")), "Only idle frames, so no error");
 
-            // Timed by the closed-eyes frame, which is the longest of the blink's.
-            var blinks = timeline.Where(shown => shown.Frame == "idle-3").ToList();
-            Check(blinks.Count >= 2 && Near(blinks[1].Ms - blinks[0].Ms, 3220, HoldToleranceMs),
-                "Blinks about every 3.2 s");
+            // Timed by idle-5, the blink, the one frame that shows once a loop. The first entry is
+            // whatever showed when the watch started, not a change, so it's skipped.
+            var blinks = timeline.Skip(1).Where(shown => shown.Frame == "idle-5").ToList();
+            Check(blinks.Count >= 2 && Near(blinks[1].Ms - blinks[0].Ms, MascotAnimation.IdleLoopMs, HoldToleranceMs),
+                "The face pops up and blinks about every 6 s");
         }
 
         static void CheckEmptyBox(ToolWindow tool, MascotWatcher watcher)
@@ -147,7 +151,7 @@ namespace MocchiMacro.LiveCheck
             Console.WriteLine();
             Console.WriteLine("Go with an empty box");
             tool.PressGo();
-            CheckDroopedOnce(watcher);
+            CheckErrorPlayedOnce(watcher);
             Check(tool.Status.Contains("Type a search text"), "Status: " + tool.Status);
         }
 
@@ -157,18 +161,16 @@ namespace MocchiMacro.LiveCheck
             Console.WriteLine("Go with the game closed");
             tool.SetSearchText(SearchText);
             tool.PressGo();
-            CheckDroopedOnce(watcher);
+            CheckErrorPlayedOnce(watcher);
             Check(tool.Status.Contains(game.Name + " not found"), "Status: " + tool.Status);
         }
 
-        static void CheckDroopedOnce(MascotWatcher watcher)
+        static void CheckErrorPlayedOnce(MascotWatcher watcher)
         {
-            List<(long Ms, string Frame)> timeline = watcher.Watch(3500);
+            int watchMs = MascotAnimation.ErrorToIdleMs + 1000;
+            List<(long Ms, string Frame)> timeline = watcher.Watch(watchMs);
             Show(timeline);
-
-            var droop = timeline.SkipWhile(shown => shown.Frame != "problem-1").ToList();
-            Check(FramesOf(droop) == "problem-1 problem-2 problem-3 idle-1", "Droops once, then idles");
-            Check(droop.Count == 4 && Near(droop[3].Ms - droop[0].Ms, ProblemToIdleMs, HoldToleranceMs), "Holds about 2 s");
+            CheckReaction(timeline, "error-1", mascot => mascot.PlayError(0), watchMs);
         }
 
         static void CheckGoRun(ToolWindow tool, MascotWatcher watcher, FakeGameWindow fake, Game game,
@@ -180,7 +182,7 @@ namespace MocchiMacro.LiveCheck
             tool.PressGo();
             tool.WaitForGoDisabled();
 
-            // Stops a set time after Go comes back, so the hop is watched as well as the typing.
+            // Stops a set time after Go comes back, so success is watched as well as the typing.
             long goBackMs = -1;
             List<(long Ms, string Frame)> timeline = watcher.Watch(120000, elapsedMs =>
             {
@@ -192,18 +194,20 @@ namespace MocchiMacro.LiveCheck
                 return goBackMs >= 0 && elapsedMs - goBackMs >= watchAfterMs;
             });
 
-            int hopAt = timeline.FindIndex(shown => shown.Frame == "done-1");
-            if (hopAt < 0)
+            // Success starts with the bubble rising, two frames before success-1. It's looked for
+            // after typing starts, since a reaction from before this Go may show at the start.
+            int typingAt = Math.Max(0, timeline.FindIndex(shown => shown.Frame.StartsWith("typing")));
+            int riseAt = timeline.FindIndex(typingAt, shown => shown.Frame == "success-1") - 2;
+            if (riseAt < typingAt)
             {
                 Show(timeline);
-                Check(false, "Hops when typing ends. Status: " + tool.Status);
+                Check(false, "Plays success when typing ends. Status: " + tool.Status);
                 return;
             }
 
-            // A hop from before this Go may still be showing at the very start.
-            var typing = timeline.Take(hopAt).SkipWhile(shown => shown.Frame.StartsWith("done")).ToList();
-            var after = timeline.Skip(hopAt).ToList();
-            long typingEndMs = timeline[hopAt].Ms;
+            var typing = timeline.Skip(typingAt).Take(riseAt - typingAt).ToList();
+            var after = timeline.Skip(riseAt).ToList();
+            long typingEndMs = timeline[riseAt].Ms;
             Show(typing.Take(3).ToList(), "  ...");
             Show(after);
 
@@ -216,16 +220,7 @@ namespace MocchiMacro.LiveCheck
             Check(Near(typingEndMs, expectedTypingMs, TypingToleranceMs),
                 "Typing took about as long as its clicks (" + typingEndMs + " ms, expected about " + expectedTypingMs + ")");
             CheckTypingLoop(typing, typingEndMs);
-
-            bool sawIdle = after.Any(shown => shown.Frame == "idle-1");
-            string expectedHop = "done-1 done-2 done-1 done-3" + (sawIdle ? " idle-1" : "");
-            Check(FramesOf(after.Take(sawIdle ? 5 : 4).ToList()) == expectedHop
-                && !after.Skip(4).Any(shown => shown.Frame.StartsWith("done")), "Hops once");
-            if (sawIdle)
-            {
-                Check(Near(after[4].Ms - after[0].Ms, DoneToIdleMs, HoldToleranceMs), "Holds about 2 s, then idles");
-                Check(after.Any(shown => shown.Frame == "idle-3"), "Blinks again after the hold");
-            }
+            CheckReaction(after, "success-1", mascot => mascot.PlaySuccess(0), goBackMs + watchAfterMs);
 
             Check(tool.Status.StartsWith("Done"), "Status: " + tool.Status);
             CheckClicks(fake.Clicks, ExpectedClicks(game, SearchText));
@@ -276,21 +271,78 @@ namespace MocchiMacro.LiveCheck
             }
         }
 
-        // typing-1 is the same picture as idle-1, so MascotWatcher reports it as that.
         static void CheckTypingLoop(List<(long Ms, string Frame)> typing, long typingEndMs)
         {
-            string[] loopFrames = { "idle-1", "typing-2", "typing-3", "typing-4" };
+            string[] loopFrames = { "typing-1", "typing-2", "typing-3", "typing-4" };
 
-            // At the very start, a blink's frame can show for one tick before the loop takes over.
+            // At the very start, an idle frame can show for one tick before the loop takes over.
             Check(typing.Where(shown => shown.Ms > 100).All(shown => loopFrames.Contains(shown.Frame)),
                 "Only the typing loop's frames while typing");
 
-            int loops = typing.Count(shown => shown.Frame == "idle-1");
-            Check(loops >= typingEndMs / TypingLoopMs - 2, "The loop ran the whole time (" + loops + " loops)");
+            int loops = typing.Count(shown => shown.Frame == "typing-1");
+            Check(loops >= typingEndMs / MascotAnimation.TypingLoopMs - 2, "The loop ran the whole time (" + loops + " loops)");
 
             long longestGapMs = typing.Zip(typing.Skip(1), (a, b) => b.Ms - a.Ms).DefaultIfEmpty().Max();
             longestGapMs = Math.Max(longestGapMs, typingEndMs - typing.Last().Ms);
-            Check(longestGapMs <= LongestTypingFrameMs + HoldToleranceMs, "The loop never stalled (longest frame " + longestGapMs + " ms)");
+            Check(longestGapMs <= MascotAnimation.LongestTypingFrameMs + HoldToleranceMs, "The loop never stalled (longest frame " + longestGapMs + " ms)");
+        }
+
+        // Checks a reaction against MascotAnimation itself: the bubble rises (idle-2, idle-3) just
+        // before firstFrame, and from firstFrame on the window shows the same frames in the same
+        // order, at about the same times, as a fresh MascotAnimation plays them, on into idle.
+        // Every change due before the watch stopped at watchEndMs must have been seen.
+        static void CheckReaction(List<(long Ms, string Frame)> timeline, string firstFrame,
+            Action<MascotAnimation> play, long watchEndMs)
+        {
+            string name = firstFrame.Split('-')[0];
+            int at = timeline.FindIndex(shown => shown.Frame == firstFrame);
+            if (at < 2)
+            {
+                Check(false, "Plays " + name);
+                return;
+            }
+
+            Check(FramesOf(timeline.Skip(at - 2).Take(2).ToList()) == "idle-2 idle-3", "The bubble rises before " + name);
+
+            long seenForMs = watchEndMs - timeline[at].Ms;
+            var seen = timeline.Skip(at).Select(shown => (Ms: shown.Ms - timeline[at].Ms, shown.Frame)).ToList();
+            var expected = ExpectedFrom(play, firstFrame, seenForMs + 1000);
+            int due = expected.Count(change => change.Ms <= seenForMs - HoldToleranceMs);
+
+            bool sameFrames = seen.Count >= due && seen.Count <= expected.Count
+                && seen.Select(shown => shown.Frame).SequenceEqual(expected.Take(seen.Count).Select(change => change.Frame));
+            Check(sameFrames, "Plays " + name + " frame by frame, then idles (" + seen.Count + " changes, " + due + " due)");
+            if (sameFrames)
+            {
+                long worstMs = seen.Zip(expected, (shown, change) => Math.Abs(shown.Ms - change.Ms)).Max();
+                Check(worstMs <= HoldToleranceMs, "Each frame came on time (off by at most " + worstMs + " ms)");
+            }
+        }
+
+        // The frame changes a fresh MascotAnimation plays after play, from firstFrame's first
+        // showing on, in ms from that showing, for forMs. A minute at most, so a frame name that
+        // never plays gives an empty list rather than a hang.
+        static List<(long Ms, string Frame)> ExpectedFrom(Action<MascotAnimation> play, string firstFrame, long forMs)
+        {
+            var mascot = new MascotAnimation();
+            play(mascot);
+
+            var changes = new List<(long Ms, string Frame)>();
+            long startMs = -1;
+            for (long ms = 0; ms < 60000 && (startMs < 0 || ms - startMs < forMs); ms++)
+            {
+                string frame = mascot.FrameAt(ms);
+                if (startMs < 0 && frame == firstFrame)
+                {
+                    startMs = ms;
+                }
+
+                if (startMs >= 0 && (changes.Count == 0 || changes.Last().Frame != frame))
+                {
+                    changes.Add((ms - startMs, frame));
+                }
+            }
+            return changes;
         }
 
         static IEnumerable<PointF> ExpectedClicks(Game game, string searchText) =>

@@ -42,7 +42,7 @@ The tool needs .NET Framework 4.8, which is already part of these versions of Wi
   | `` ` `` (backtick) | · | ✓ | ✓ |
 
   You can also paste the symbols themselves, and the Japanese middle dot (・) is turned into · too.
-- **How it went.** After each Go, the status line, between the search text and the typing rate, says how typing went, in green when it's done and red when something went wrong, such as the game not running. The mascot, the little Mocchi in the window, hops when it's done and droops when it isn't.
+- **How it went.** After each Go, the status line, between the search text and the typing rate, says how typing went, in green when it's done and red when something went wrong, such as the game not running. The mascot, Mocchi's arms at a keyboard in the window, gives a thumbs-up when it's done and a thumbs-down when it isn't.
 - **Switching games clears the search text,** so a name meant for one game isn't typed into the other.
 - **Fullscreen works,** but the tool shows over the game for the few seconds between the hotkey and Enter. If you stream in fullscreen, viewers may see it.
 
@@ -93,7 +93,7 @@ The tool saves your game and typing rate in `%LOCALAPPDATA%\MocchiMacro\` when y
 
 Mocchi Macro is a fan-made tool, not affiliated with or endorsed by Koei Tecmo. Monster Rancher and Mocchi are theirs, and so are the game screenshots in `docs/screenshots/`.
 
-The tool and its mascot art are original, under this repo's [MIT license](LICENSE). The license doesn't cover the game screenshots.
+The tool's code is under this repo's [MIT license](LICENSE). Its art has its own terms, in [art/README.md](art/README.md). The license doesn't cover the game screenshots either.
 
 ## Building from source
 

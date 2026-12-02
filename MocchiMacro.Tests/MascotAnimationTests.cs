@@ -1,8 +1,8 @@
 // Mascot animation tests: which frame shows at which moment, with no window or real clock
-// involved. The expected frames and times are worked out from the "play" lines in art/*.txt.
+// involved. The expected frames and times are the ones ticket 01 of the new-art spec settled
+// on, written out here rather than read from MascotAnimation.
 
-using System.IO;
-using System.Linq;
+using System;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace MocchiMacro.Tests
@@ -11,22 +11,23 @@ namespace MocchiMacro.Tests
     public class MascotAnimationTests
     {
         [TestMethod]
-        public void IdleStandsStillThenBlinksEveryFewSeconds()
+        public void IdleWaitsThenTheFacePopsUpBlinksAndSinksBack()
         {
             var mascot = new MascotAnimation();
 
-            Assert.AreEqual("idle-1", mascot.FrameAt(0));
-            Assert.AreEqual("idle-1", mascot.FrameAt(2999));
-            Assert.AreEqual("idle-2", mascot.FrameAt(3000));
-            Assert.AreEqual("idle-3", mascot.FrameAt(3060));
-            Assert.AreEqual("idle-2", mascot.FrameAt(3160));
+            long endMs = AssertPlays(mascot.FrameAt, 0,
+                ("idle-1", 4000), ("idle-2", 120), ("idle-3", 120),
+                ("idle-4", 700), ("idle-5", 120), ("idle-4", 680),
+                ("idle-3", 120), ("idle-2", 120));
 
-            // The blink is over at 3220, and the next one comes 3 s after that.
-            Assert.AreEqual("idle-1", mascot.FrameAt(3220));
-            Assert.AreEqual("idle-1", mascot.FrameAt(6219));
-            Assert.AreEqual("idle-2", mascot.FrameAt(6220));
+            // A loop is 5980 ms, and the face pops up again 4 s into the next one.
+            Assert.AreEqual(5980, endMs);
+            Assert.AreEqual("idle-1", mascot.FrameAt(5980));
+            Assert.AreEqual("idle-1", mascot.FrameAt(9979));
+            Assert.AreEqual("idle-2", mascot.FrameAt(9980));
         }
 
+        // Typing: 1 170, 2 170, 3 170, 4 170, looping. 680 ms a loop.
         [TestMethod]
         public void TypingLoopsAtItsOwnSpeedForAsLongAsItRuns()
         {
@@ -34,124 +35,151 @@ namespace MocchiMacro.Tests
             mascot.PlayTyping(1000);
 
             Assert.AreEqual("typing-1", mascot.FrameAt(1000));
-            Assert.AreEqual("typing-2", mascot.FrameAt(1200));
-            Assert.AreEqual("typing-3", mascot.FrameAt(1290));
-            Assert.AreEqual("typing-4", mascot.FrameAt(1380));
-            Assert.AreEqual("typing-3", mascot.FrameAt(1620));
-            Assert.AreEqual("typing-2", mascot.FrameAt(1710));
+            Assert.AreEqual("typing-1", mascot.FrameAt(1169));
+            Assert.AreEqual("typing-2", mascot.FrameAt(1170));
+            Assert.AreEqual("typing-3", mascot.FrameAt(1340));
+            Assert.AreEqual("typing-4", mascot.FrameAt(1510));
+            Assert.AreEqual("typing-4", mascot.FrameAt(1679));
 
-            // One loop is 800 ms, so it comes round again, and is still going 30 loops later. That's
-            // 24 s, about what a 12-character search text at 1 key/s takes with its 12 BS clicks.
-            Assert.AreEqual("typing-1", mascot.FrameAt(1800));
-            Assert.AreEqual("typing-4", mascot.FrameAt(1000 + 30 * 800 + 380));
+            // It comes round again, and is still going 35 loops later. That's about 24 s, what a
+            // 12-character search text at 1 key/s takes with its 12 BS clicks.
+            Assert.AreEqual("typing-1", mascot.FrameAt(1680));
+            Assert.AreEqual("typing-3", mascot.FrameAt(1000 + 35 * 680 + 340));
         }
 
         [TestMethod]
-        public void DoneHopsOnceHoldsItsLastFrameThenIdles()
+        public void SuccessRisesTwinklesAndPumpsThenSinksIntoIdle()
         {
             var mascot = new MascotAnimation();
             mascot.PlayTyping(0);
-            mascot.PlayDone(1000);
+            mascot.PlaySuccess(1000);
 
-            Assert.AreEqual("done-1", mascot.FrameAt(1000));
-            Assert.AreEqual("done-2", mascot.FrameAt(1080));
-            Assert.AreEqual("done-1", mascot.FrameAt(1280));
-            Assert.AreEqual("done-3", mascot.FrameAt(1360));
+            long endMs = AssertPlays(mascot.FrameAt, 1000,
+                ("idle-2", 120), ("idle-3", 120),
+                ("success-1", 300), ("success-2", 300),
+                ("success-3", 300), ("success-4", 300), ("success-3", 300), ("success-4", 300),
+                ("success-3", 300), ("success-4", 300), ("success-3", 300), ("success-4", 300),
+                ("idle-4", 300), ("idle-3", 120), ("idle-2", 120));
 
-            // The hop's last frame shows for its 150 ms, then holds for 2 s more.
-            Assert.AreEqual("done-3", mascot.FrameAt(1510));
-            Assert.AreEqual("done-3", mascot.FrameAt(3509));
-
-            // Idle starts from its beginning, so the first blink is a full 3 s away.
-            Assert.AreEqual("idle-1", mascot.FrameAt(3510));
-            Assert.AreEqual("idle-1", mascot.FrameAt(6509));
-            Assert.AreEqual("idle-2", mascot.FrameAt(6510));
+            // Idle starts from its beginning, so the face is a full 4 s away.
+            Assert.AreEqual(4780, endMs);
+            Assert.AreEqual("idle-1", mascot.FrameAt(4780));
+            Assert.AreEqual("idle-1", mascot.FrameAt(8779));
+            Assert.AreEqual("idle-2", mascot.FrameAt(8780));
         }
 
         [TestMethod]
-        public void ProblemDroopsOnceHoldsItsLastFrameThenIdles()
+        public void ErrorRisesThrobsAndJabsThenSinksIntoIdle()
         {
             var mascot = new MascotAnimation();
-            mascot.PlayProblem(1000);
+            mascot.PlayError(1000);
 
-            Assert.AreEqual("problem-1", mascot.FrameAt(1000));
-            Assert.AreEqual("problem-2", mascot.FrameAt(1150));
-            Assert.AreEqual("problem-3", mascot.FrameAt(1300));
+            long endMs = AssertPlays(mascot.FrameAt, 1000,
+                ("idle-2", 120), ("idle-3", 120),
+                ("error-1", 300), ("error-2", 300),
+                ("error-3", 400), ("error-4", 200), ("error-3", 400), ("error-4", 200),
+                ("error-3", 400), ("error-4", 200), ("error-3", 400), ("error-4", 200),
+                ("idle-4", 300), ("idle-3", 120), ("idle-2", 120));
 
-            // The droop's last frame shows for its 200 ms, then holds for 2 s more.
-            Assert.AreEqual("problem-3", mascot.FrameAt(3499));
-            Assert.AreEqual("idle-1", mascot.FrameAt(3500));
+            Assert.AreEqual(4780, endMs);
+            Assert.AreEqual("idle-1", mascot.FrameAt(4780));
         }
 
         [TestMethod]
-        public void TypingCutsTheHoldShort()
+        public void TypingCutsAReactionShort()
         {
             var mascot = new MascotAnimation();
-            mascot.PlayDone(1000);
-            Assert.AreEqual("done-3", mascot.FrameAt(2000));
+            mascot.PlaySuccess(1000);
+            Assert.AreEqual("success-3", mascot.FrameAt(2000));
 
             mascot.PlayTyping(2000);
 
             Assert.AreEqual("typing-1", mascot.FrameAt(2000));
-            Assert.AreEqual("typing-2", mascot.FrameAt(2200));
+            Assert.AreEqual("typing-2", mascot.FrameAt(2170));
         }
 
-        // Go with an empty box during a hold ends in a problem, so it droops rather than typing.
+        // Go with an empty box during a reaction ends in an error. The bubble rises again even
+        // though it's already up: the ticket chose that dip over code to avoid it.
         [TestMethod]
-        public void ProblemCutsTheHoldShort()
+        public void ErrorCutsASuccessShortAndTheBubbleRisesAgain()
         {
             var mascot = new MascotAnimation();
-            mascot.PlayDone(1000);
-            mascot.PlayProblem(2000);
+            mascot.PlaySuccess(1000);
+            mascot.PlayError(2000);
 
-            Assert.AreEqual("problem-1", mascot.FrameAt(2000));
-            Assert.AreEqual("problem-3", mascot.FrameAt(4399));
-            Assert.AreEqual("idle-1", mascot.FrameAt(4550));
+            Assert.AreEqual("idle-2", mascot.FrameAt(2000));
+            Assert.AreEqual("idle-3", mascot.FrameAt(2120));
+            Assert.AreEqual("error-1", mascot.FrameAt(2240));
+            Assert.AreEqual("idle-2", mascot.FrameAt(5779));
+            Assert.AreEqual("idle-1", mascot.FrameAt(5780));
         }
 
-        // MascotAnimation's tables are copies of the "play" lines in art/*.txt. This fails when
-        // someone changes one side without the other.
+        // The About box's picture, timed from when the box shows: a deadpan stare, the speech
+        // bubble's tail drawn out, the bubble waiting empty, then "OK", which stays.
         [TestMethod]
-        public void EveryAnimationMatchesThePlayLineInItsArtFile()
+        public void AboutBoxArtStaresThenSaysOkAndHoldsIt()
         {
-            AssertMatchesArtFile("idle", new MascotAnimation(), loops: true);
+            long endMs = AssertPlays(MascotAnimation.AboutFrameAt, 0,
+                ("about-1", 1500), ("about-2", 120), ("about-3", 120),
+                ("about-4", 120), ("about-5", 500));
+
+            Assert.AreEqual(2360, endMs);
+            Assert.AreEqual("about-6", MascotAnimation.AboutFrameAt(2360));
+            Assert.AreEqual("about-6", MascotAnimation.AboutFrameAt(10 * 60 * 1000));
+        }
+
+        // The live check and the animation viewer read these rather than keeping their own copies,
+        // so a wrong one would quietly loosen the check or cut the viewer's loop short. Each is
+        // checked against what plays: the frame just before it and at it.
+        [TestMethod]
+        public void TheTimingsOtherProgramsReadMatchWhatPlays()
+        {
+            var idle = new MascotAnimation();
+            Assert.AreEqual("idle-2", idle.FrameAt(MascotAnimation.IdleLoopMs - 1));
+            Assert.AreEqual("idle-1", idle.FrameAt(MascotAnimation.IdleLoopMs));
 
             var typing = new MascotAnimation();
             typing.PlayTyping(0);
-            AssertMatchesArtFile("typing", typing, loops: true);
+            Assert.AreEqual("typing-4", typing.FrameAt(MascotAnimation.TypingLoopMs - 1));
+            Assert.AreEqual("typing-1", typing.FrameAt(MascotAnimation.TypingLoopMs));
 
-            var done = new MascotAnimation();
-            done.PlayDone(0);
-            AssertMatchesArtFile("done", done, loops: false);
+            // Measured by watching how long each frame stays over one loop.
+            int longestMs = 0, runMs = 0;
+            for (long ms = 0; ms < MascotAnimation.TypingLoopMs; ms++)
+            {
+                runMs = ms > 0 && typing.FrameAt(ms) == typing.FrameAt(ms - 1) ? runMs + 1 : 1;
+                longestMs = System.Math.Max(longestMs, runMs);
+            }
+            Assert.AreEqual(longestMs, MascotAnimation.LongestTypingFrameMs);
 
-            var problem = new MascotAnimation();
-            problem.PlayProblem(0);
-            AssertMatchesArtFile("problem", problem, loops: false);
+            // The last frame before idle is the sink's idle-2, then idle starts at idle-1.
+            var success = new MascotAnimation();
+            success.PlaySuccess(0);
+            Assert.AreEqual("idle-2", success.FrameAt(MascotAnimation.SuccessToIdleMs - 1));
+            Assert.AreEqual("idle-1", success.FrameAt(MascotAnimation.SuccessToIdleMs));
+
+            var error = new MascotAnimation();
+            error.PlayError(0);
+            Assert.AreEqual("idle-2", error.FrameAt(MascotAnimation.ErrorToIdleMs - 1));
+            Assert.AreEqual("idle-1", error.FrameAt(MascotAnimation.ErrorToIdleMs));
+
+            Assert.AreEqual("about-5", MascotAnimation.AboutFrameAt(MascotAnimation.AboutToOkMs - 1));
+            Assert.AreEqual("about-6", MascotAnimation.AboutFrameAt(MascotAnimation.AboutToOkMs));
         }
 
-        static void AssertMatchesArtFile(string animation, MascotAnimation mascot, bool loops)
+        // Checks that each step's frame shows from its first millisecond to its last, one step
+        // after another from startMs, and returns when the last step ends.
+        static long AssertPlays(Func<long, string> frameAt, long startMs, params (string Frame, int Ms)[] steps)
         {
-            // Such as "play 1 3000, 2 60": frame 1 shows for 3000 ms, then frame 2 for 60 ms.
-            string testsFolder = Path.GetDirectoryName(typeof(MascotAnimationTests).Assembly.Location);
-            string playLine = File.ReadLines(Path.Combine(testsFolder, "art", animation + ".txt"))
-                .Single(line => line.StartsWith("play "));
-            var steps = playLine.Substring("play ".Length).Split(',')
-                .Select(step => step.Trim().Split(' '))
-                .Select(parts => (Frame: animation + "-" + parts[0], Ms: int.Parse(parts[1])))
-                .ToList();
-
-            long startMs = 0;
+            long stepStartMs = startMs;
             foreach ((string Frame, int Ms) step in steps)
             {
-                Assert.AreEqual(step.Frame, mascot.FrameAt(startMs), animation + " at " + startMs + " ms");
-                long lastMs = startMs + step.Ms - 1;
-                Assert.AreEqual(step.Frame, mascot.FrameAt(lastMs), animation + " at " + lastMs + " ms");
-                startMs += step.Ms;
+                long lastMs = stepStartMs + step.Ms - 1;
+                Assert.AreEqual(step.Frame, frameAt(stepStartMs), "At " + stepStartMs + " ms");
+                Assert.AreEqual(step.Frame, frameAt(lastMs), "At " + lastMs + " ms");
+                stepStartMs += step.Ms;
             }
-
-            // Just past the end, so a table with an extra frame fails too.
-            string frameAfterEnd = loops ? steps.First().Frame : steps.Last().Frame;
-            Assert.AreEqual(frameAfterEnd, mascot.FrameAt(startMs), animation + " just past its end");
+            return stepStartMs;
         }
     }
 }
