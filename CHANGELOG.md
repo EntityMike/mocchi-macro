@@ -2,6 +2,19 @@
 
 What's changed in each release of Mocchi Macro, newest first.
 
+## 1.1.0
+
+New art throughout.
+
+- A new mascot: Mocchi's hands at a keyboard, with an emoticon in a speech bubble showing how typing went.
+- The About box has a new picture, which plays a short animation each time the box opens.
+- The footer band is now a row of keycaps, laid out differently each time the tool starts.
+- A new icon: an M keycap.
+
+### Known issues
+
+- The tool finds the game window by its title alone, `MF` or `MF2`. Another window with the same title, such as File Explorer open on a folder named `MF2`, can get the clicks instead of the game.
+
 ## 1.0.0
 
 The first release.
@@ -17,7 +30,3 @@ The first release.
 - An update notice says when a newer release is out.
 - An About box, opened by the "?" button, says what the tool is and who made it, with links to help, support, and the game.
 - One .exe, with nothing to install.
-
-### Known issues
-
-- The tool finds the game window by its title alone, `MF` or `MF2`. Another window with the same title, such as File Explorer open on a folder named `MF2`, can get the clicks instead of the game.
