@@ -83,26 +83,26 @@ namespace MocchiMacro.Tests
             }
         }
 
-        // Checked against the 16 px face in art/Mocchi.ico. Its left eye has a white pixel at column 3,
-        // row 8, with outline to its right and skin to its left, so a face shrunk from a larger
-        // size would blur them.
+        // Checked against art/icon/icon-16.png. The M's left stroke and its middle are black,
+        // one white pixel apart at row 4 (column 6), so an M shrunk from the 32 px image would
+        // blur the gap into gray. The 16 px image fills its square, so its corner is black, not
+        // transparent.
         [TestMethod]
-        public void LoadIconGivesTheHandPlacedFaceAtSmallSize()
+        public void LoadIconGivesTheHandDrawnImageAtSmallSize()
         {
+            var black = Color.FromArgb(0x00, 0x00, 0x00);
             var white = Color.FromArgb(0xFF, 0xFF, 0xFF);
-            var outline = Color.FromArgb(0x3A, 0x24, 0x30);
-            var skin = Color.FromArgb(0xF5, 0xC9, 0xC6);
 
             using (Icon icon = MascotArt.LoadIcon())
             using (var small = new Icon(icon, 16, 16))
-            using (var face = small.ToBitmap())
+            using (var image = small.ToBitmap())
             {
-                Assert.AreEqual(16, face.Width);
-                Assert.AreEqual(16, face.Height);
-                Assert.AreEqual(0, face.GetPixel(0, 0).A, "The corner should be transparent.");
-                AssertPixel(white, face, 3, 8);
-                AssertPixel(outline, face, 4, 8);
-                AssertPixel(skin, face, 2, 8);
+                Assert.AreEqual(16, image.Width);
+                Assert.AreEqual(16, image.Height);
+                AssertPixel(black, image, 0, 0);
+                AssertPixel(white, image, 6, 4);
+                AssertPixel(black, image, 5, 4);
+                AssertPixel(black, image, 7, 4);
             }
         }
 

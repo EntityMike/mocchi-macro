@@ -1,6 +1,6 @@
-// The mascot's art as the window shows it. The frames are the PNGs exported into art/png and the
-// icon is art/Mocchi.ico, all embedded in the .exe so it stays a single file. The footer band's
-// keycaps aren't loaded here: FooterBand draws them unenlarged.
+// The mascot's art as the window shows it. The frames are the PNGs exported into art/png and
+// the icon is art/icon/MocchiMacro.ico, all embedded in the .exe so it stays a single file. The
+// footer band's keycaps aren't loaded here: FooterBand draws them unenlarged.
 
 using System.Drawing;
 using System.Drawing.Drawing2D;
@@ -40,11 +40,11 @@ namespace MocchiMacro
         }
 
         // The icon with all its sizes, so the window can take the nearest one: at 100% scaling,
-        // the hand-placed 16 px face for the title bar rather than a shrunken 32. Icon keeps its
+        // the hand-drawn 16 px image for the title bar rather than a shrunken 32. Icon keeps its
         // own copy of the data, so the stream can close.
         public static Icon LoadIcon()
         {
-            using (Stream ico = typeof(MascotArt).Assembly.GetManifestResourceStream("Mocchi.ico"))
+            using (Stream ico = typeof(MascotArt).Assembly.GetManifestResourceStream("MocchiMacro.ico"))
             {
                 return new Icon(ico);
             }

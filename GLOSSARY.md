@@ -72,6 +72,10 @@ _Avoid_: Key (for the footer's art), tile
 The key combination that brings the tool's window to the front from any program, with the search text selected so the organizer can type over it. It doesn't type anything itself; Enter or Go does.
 _Avoid_: Shortcut, keybind, trigger
 
+**Icon**:
+The tool's picture in its title bar, the taskbar, and Explorer: a pixel-art M key, hand-drawn at 16 px, and at 32 px the same picture as the footer band's upper-M keycap.
+_Avoid_: Logo, keycap (for the icon)
+
 **Mascot**:
 The pixel-art Mocchi in the tool's window, which animates while Go types. Not the monster Mocchi, which is search text like any other monster name.
 _Avoid_: Mocchi (for the art), sprite, logo

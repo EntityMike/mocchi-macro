@@ -7,5 +7,5 @@ The art is the repo owner's, with its own terms in `art/README.md`: using it any
 ## Considered Options
 
 - **Sprites taken from the game files.** Rejected, for the reasons above.
-- **No Mocchi,** such as a plain keyboard icon. Rejected for the mascot: it loses the character that makes the tool feel like part of the community. The icon later became a single M keycap, which is fine because the mascot still shows Mocchi.
+- **No Mocchi,** such as a plain keyboard icon. Rejected for the mascot: it loses the character that makes the tool feel like part of the community. The icon later became a single pixel-art M key, which is fine because the mascot still shows Mocchi.
 - **A line in `LICENSE` carving out `art/`.** Not taken, by the repo owner's choice.

@@ -20,7 +20,7 @@ The exported PNGs become the art's source, committed as they are (ADR 0009). The
 - **The mascot** is still Mocchi, now shown as his arms at a keyboard, with an emoticon in a speech bubble saying how he feels. It still has four animations: idle, typing, success, and error. Success and error replace done and problem, matching the new files' names.
 - **The About box** shows Saitama from One-Punch Man in six frames (`about-1`…`about-6`): each time the box opens he stares, then says "OK" in a speech bubble, which stays.
 - **The footer band** becomes a row of keycaps, picked at random once at startup, so each start has its own row.
-- **The icon** becomes a single M keycap. It has a hand-drawn 16 px version, and the other sizes are derived from it and from the 32 px keycap. A small `art/icon/make-icon.cs` packs them into `Mocchi.ico`.
+- **The icon** becomes a single M keycap. It has a hand-drawn 16 px version, and the other sizes are derived from it and from the 32 px keycap. A small `art/icon/make-icon.cs` packs them into `MocchiMacro.ico`.
 - **`art/README.md`** says the art is all the repo owner's own: using it elsewhere needs their permission and credit, and sharing the tool as released is fine.
 
 ## User Stories
@@ -38,7 +38,7 @@ The exported PNGs become the art's source, committed as they are (ADR 0009). The
 
 - **The art folder** afterwards:
   - `art/png/`: the mascot's frames (`idle-1`…`idle-5`, `typing-1`…`typing-4`, `success-1`…`success-4`, and `error-1`…`error-4`), `about-1`…`about-6`, and the 81 `keycap-*` files. All are 32×32 PNGs, under the editor's export names.
-  - `art/icon/`: `icon-16.png`, `icon-32.png`, `make-icon.cs`, and `Mocchi.ico`.
+  - `art/icon/`: `icon-16.png`, `icon-32.png`, `make-icon.cs`, and `MocchiMacro.ico`.
   - `art/README.md`: the art's terms.
   - The editor's project file isn't committed.
 - **The snapshot.** Before anything in `art/` changes, everything in it is copied to `../make-art/`, a plain folder next to the repo and not a git repo: `cp -rf art/* ../make-art/`. Then the old art leaves the repo. Ticket 01 removes `make-art.cs`, `palette.txt`, the mascot's and the icon's grids, and the old mascot PNGs. The footer band's tiles and `footer-band.txt` are committed files that don't need the script, so they stay until ticket 02 replaces them, and `art/Mocchi.ico` stays until ticket 03 does.
@@ -63,9 +63,9 @@ The exported PNGs become the art's source, committed as they are (ADR 0009). The
 - **The icon:**
   - `icon-16.png` is the repo owner's 16 px M keycap, cropped from the 32×32 canvas it was drawn on to 16×16.
   - `icon-32.png` is `keycap-upper-m.png` as it is. It's already as centered as 23 rows in 32 can be.
-  - `Mocchi.ico` holds 16, 32, 48, and 256 px images. 48 is the 16 enlarged 3×, a whole multiple that fills the space where the 32 would sit in wide margins. 256 is the 32 enlarged 8×. As now, 256 is stored as PNG and the rest as bitmaps.
-  - `make-icon.cs` reads the two PNGs and writes `Mocchi.ico`, byte-for-byte the same on every run. It's compiled with the C# 5 `csc.exe` that ships with .NET Framework, as `make-art.cs` was, with the commands in its header. Its ICO-writing code can be taken from the archived `make-art.cs`.
-  - The project's `ApplicationIcon` and the embedded icon resource point at `art/icon/Mocchi.ico`.
+  - `MocchiMacro.ico` holds 16, 32, 48, and 256 px images. 48 is the 16 enlarged 3×, a whole multiple that fills the space where the 32 would sit in wide margins. 256 is the 32 enlarged 8×. As now, 256 is stored as PNG and the rest as bitmaps.
+  - `make-icon.cs` reads the two PNGs and writes `MocchiMacro.ico`, byte-for-byte the same on every run. It's compiled with the C# 5 `csc.exe` that ships with .NET Framework, as `make-art.cs` was, with the commands in its header. Its ICO-writing code can be taken from the archived `make-art.cs`.
+  - The project's `ApplicationIcon` and the embedded icon resource point at `art/icon/MocchiMacro.ico`.
 - **`art/README.md`** is short: every piece of art in the repo was made by the repo owner, using any of it elsewhere needs their permission and, if given, credit, and sharing the tool itself as released is fine. `LICENSE` isn't changed, by the repo owner's choice (ADR 0007). The root README's line saying the mascot art is under the MIT license is reworded to point to `art/README.md`. The About box's copyright line says "Code: MIT license" rather than just "MIT license", so it doesn't suggest the art is MIT too.
 - **Docs.** `GLOSSARY.md` already has **Keycap** and the new **Footer band**, and ADRs 0007 and 0009 are written. Each ticket updates `CLAUDE.md` and the README where they describe what it changes: the art section, "Regenerating the art", the mascot's reactions, and `FooterBand`.
 
@@ -80,7 +80,7 @@ The exported PNGs become the art's source, committed as they are (ADR 0009). The
   - each keycap is raised 0–3 px, and they're spaced 28 px apart, left edge to left edge
   - across many seeds, every keycap in the pool turns up
   - the keycaps are drawn at 1×, pixel for pixel.
-- **The icon:** the `.exe` and the window carry the new icon, and `MascotArtTests`' icon test is re-pointed from the old face at a detail in the 16 px M keycap. `Mocchi.ico` holds 16, 32, 48, and 256 px images, and running `make-icon.cs` twice gives the same bytes.
+- **The icon:** the `.exe` and the window carry the new icon, and `MascotArtTests`' icon test is re-pointed from the old face at a detail in the 16 px M keycap. `MocchiMacro.ico` holds 16, 32, 48, and 256 px images, and running `make-icon.cs` twice gives the same bytes.
 - **The live check** is updated to the new frame names and timings (the idle check times the blink, about every 6 s, the typing loop is 680 ms, and each reaction is compared frame by frame with what `MascotAnimation` plays), and the repo owner runs it. Its pixel-exact frame match covers the new art too: all 23 frames, the mascot's 17 and the About box's 6, differ from each other. Ticket 04 then reviews what the live check should cover, now that the animation viewer shows the animations and the tests check their timings.
 - **The animation viewer** has no automated tests of its own: it only shows what `MascotArt` and `MascotAnimation` give it, and those are tested. The test that checks the timings other programs read covers `AboutToOkMs`, which it uses.
 - **By hand,** by the repo owner, at real 100%, 125%, and 150% scaling:

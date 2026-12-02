@@ -41,7 +41,7 @@ MocchiMacro.AnimationViewer/bin/Debug/net48/MocchiMacro.AnimationViewer.exe
 
 There's nothing to regenerate for the mascot, the About box's art, or the footer band's keycaps: re-export the PNG from the pixel-art editor into `art/png/` under the same name, then build and look it over (the mascot and the About box's art in the animation viewer, the keycaps in the tool). A new frame name also needs its line in `MascotAnimation`. A new keycap needs nothing but its `keycap-*.png`.
 
-`art/Mocchi.ico` can't be remade from the repo for now. The script that made it is archived outside it, and the M keycap icon will replace it.
+The icon is the one piece that's generated. To change it, re-export `art/icon/icon-16.png` (cropped to 16×16) or copy a re-exported `keycap-upper-m.png` over `art/icon/icon-32.png`, which must stay the same picture, then remake `art/icon/MocchiMacro.ico` with `art/icon/make-icon.cs`, whose header gives the commands to build and run it. Commit the new `MocchiMacro.ico` with the PNGs.
 
 ### Releasing
 
@@ -71,11 +71,11 @@ Settings are saved once on close, not on each change. Rapid rewrites of `user.co
 
 ### The art: exported PNGs to the mascot and the footer band
 
-- The PNGs in `art/png/` are the source of truth (ADR 0009): the repo owner draws them in a pixel-art editor and exports them under the names the code uses, and they're committed as they are. Change them by re-exporting, never by editing the committed files. `art/README.md` has the art's terms.
-- The main project embeds them as resources: the mascot's frames and the About box's art as `Mascot.<frame>.png`, the footer band's keycaps as `keycap-<name>.png`, and `Mocchi.ico`. `MascotArt` loads the frames and enlarges them 3× without smoothing.
+- The PNGs in `art/png/` and `art/icon/` are the source of truth (ADR 0009): the repo owner draws them in a pixel-art editor and exports them under the names the code uses, and they're committed as they are. Change them by re-exporting, never by editing the committed files. `art/README.md` has the art's terms.
+- The main project embeds them as resources: the mascot's frames and the About box's art as `Mascot.<frame>.png`, the footer band's keycaps as `keycap-<name>.png`, and `MocchiMacro.ico`. `MascotArt` loads the frames and enlarges them 3× without smoothing.
 - `MascotAnimation` picks the frame from the time passed in, with no clock or window of its own, for the mascot and for the About box's art. Their timings live only there. A test plays every animation through and loads each frame it names, so a missing or misspelled PNG fails a test rather than the window.
 - `FooterBand` lays keycaps picked at random, never the same one twice in a row, into one image as wide as the footer row. The pool is every embedded `keycap-*` resource. Each is trimmed to its drawn part, drawn at 1× (unenlarged at every display scaling), laid 2 px from the next, and raised a random 0–3 px. It's built once at startup from a `Random` the window passes in; the tests pass a seeded one.
-- `art/Mocchi.ico` was made from text grids by a script that's no longer in the repo; "Regenerating the art" says what that means for now.
+- The icon is the only art that's generated: `art/icon/make-icon.cs` packs `MocchiMacro.ico` from two exported PNGs of its M key, the hand-drawn 16 px `icon-16.png` and the 32 px `icon-32.png`, enlarging each by a whole multiple for the 48 and 256 px sizes. The `.exe` carries it as its application icon, and it's embedded too so the window can pick the 16 px image rather than a shrunken 32.
 
 ### Project constraints worth knowing
 
