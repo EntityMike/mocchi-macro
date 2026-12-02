@@ -61,8 +61,12 @@ The small window the "?" button in the tool's window opens, saying what the tool
 _Avoid_: Help box, info dialog
 
 **Footer band**:
-The strip of pixel-art grass along the bottom of the tool's window, which the update notice takes the place of.
-_Avoid_: Footer, banner, grass strip
+The row of keycaps along the bottom of the tool's window, picked at random each time the tool starts, which the update notice takes the place of.
+_Avoid_: Footer, banner
+
+**Keycap**:
+One pixel-art key in the footer band, showing a character from the games' keyboards. Decoration only: a key is on the game's keyboard, a keycap is in the tool's window.
+_Avoid_: Key (for the footer's art), tile
 
 **Hotkey**:
 The key combination that brings the tool's window to the front from any program, with the search text selected so the organizer can type over it. It doesn't type anything itself; Enter or Go does.
