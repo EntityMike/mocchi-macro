@@ -37,6 +37,7 @@ It writes byte-for-byte the same file on every run, and it refuses PNGs that are
 - [ ] The built `.exe` shows the M keycap in Explorer, and the window shows it in its title bar and the taskbar.
 - [ ] The repo owner checked the icon at real 100%, 125%, and 150% scaling.
 - [ ] Deferred from ticket 01: at real 125% and 150% scaling, the mascot is crisp in every animation and the About box's picture is crisp. The animation viewer shows every animation at once, but check the About box itself too.
+- [ ] Deferred from ticket 02: at real 125% and 150% scaling, the footer band is crisp, sits on the window's bottom edge, and nothing is cut off or overlapping except the last keycap at the right edge.
 - [ ] The automated tests pass, including the re-pointed icon test in `MascotArtTests`.
 
 ## User stories covered

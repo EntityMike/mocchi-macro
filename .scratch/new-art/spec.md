@@ -8,7 +8,7 @@ The repo owner has drawn new pixel art for every place the tool shows art, in a 
 
 - the mascot's four animations
 - the About box's picture
-- 76 keycaps meant to replace the footer band's grass
+- 81 keycaps meant to replace the footer band's grass
 - a 16 px icon
 
 The tool can't use any of it as things stand. Its art comes from text pixel grids that `art/make-art.cs` turns into PNGs, so the editor's exports would have to be hand-converted into text, and then converted again after every later edit. The footer band is also a fixed, hand-picked order of grass tiles, while the repo owner wants a row of keycaps that comes out different on every start.
@@ -37,7 +37,7 @@ The exported PNGs become the art's source, committed as they are (ADR 0009). The
 ## Implementation Decisions
 
 - **The art folder** afterwards:
-  - `art/png/`: the mascot's frames (`idle-1`…`idle-5`, `typing-1`…`typing-4`, `success-1`…`success-4`, and `error-1`…`error-4`), `about-1`…`about-6`, and the 76 `keycap-*` files. All are 32×32 PNGs, under the editor's export names.
+  - `art/png/`: the mascot's frames (`idle-1`…`idle-5`, `typing-1`…`typing-4`, `success-1`…`success-4`, and `error-1`…`error-4`), `about-1`…`about-6`, and the 81 `keycap-*` files. All are 32×32 PNGs, under the editor's export names.
   - `art/icon/`: `icon-16.png`, `icon-32.png`, `make-icon.cs`, and `Mocchi.ico`.
   - `art/README.md`: the art's terms.
   - The editor's project file isn't committed.
@@ -51,7 +51,7 @@ The exported PNGs become the art's source, committed as they are (ADR 0009). The
 - **The About box** plays `about-1`…`about-6` once each time it opens, timed from when it shows: `1 1500, 2 120, 3 120, 4 120, 5 500`, then `about-6` ("OK") stays. The deadpan stare and the beat with the empty bubble are the joke, and playing once keeps it from distracting from the text. The timing lives in `MascotAnimation` with the mascot's. Names in its code that say "trophy" are renamed.
 - **The animation viewer,** `MocchiMacro.AnimationViewer`, is a fourth project in the solution. It opens one window that plays every animation side by side at its real speed, over and over: idle and typing loop, success and error play rise to sink with a second of idle between, and the About box's art plays once and holds "OK" for two seconds. It takes its frames from `MascotArt` and its timings from `MascotAnimation`, so it can't drift from the tool. It's per-monitor DPI aware like the tool, and it doesn't ship.
 - **The footer band:**
-  - **The pool:** every embedded `keycap-*` PNG, all 76, the blank one and the ○ × □ △ symbols included. Adding a keycap later is just adding its PNG.
+  - **The pool:** every embedded `keycap-*` PNG, all 81, the blank one and the ○ × □ △ symbols included. Adding a keycap later is just adding its PNG.
   - **Picking:** at random, once at startup, laid left to right until the row is full. Repeats are allowed, but never the same keycap twice in a row.
   - **Size:** each keycap is drawn whole at 1×, its pixels unenlarged, at every display scaling. That makes its pixels a third the size of the mascot's. At higher scaling the row is wider, so more keycaps fit.
   - **Placement:** each keycap is trimmed to its drawn part (26×23 in every current file), and they sit 2 px apart. Each is raised a random 0–3 px, so the band is 26 px tall, with the lowest keycaps on the window's bottom edge. The last keycap is cut off at the right edge.

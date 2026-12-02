@@ -1,6 +1,6 @@
 // The mascot's art as the window shows it. The frames are the PNGs exported into art/png and the
 // icon is art/Mocchi.ico, all embedded in the .exe so it stays a single file. The footer band's
-// tiles are enlarged here too, so they match the mascot.
+// keycaps aren't loaded here: FooterBand draws them unenlarged.
 
 using System.Drawing;
 using System.Drawing.Drawing2D;
@@ -20,9 +20,8 @@ namespace MocchiMacro
         // a chance to smooth it.
         public static Bitmap LoadFrame(string name) => LoadEnlarged("Mascot." + name + ".png");
 
-        // Any embedded PNG, enlarged as the frames are. FooterBand's tiles use it too, so they
-        // match the mascot's pixel size.
-        internal static Bitmap LoadEnlarged(string resourceName)
+        // An embedded PNG, enlarged 3× into sharp blocks.
+        static Bitmap LoadEnlarged(string resourceName)
         {
             using (Stream png = typeof(MascotArt).Assembly.GetManifestResourceStream(resourceName))
             using (var frame = new Bitmap(png))

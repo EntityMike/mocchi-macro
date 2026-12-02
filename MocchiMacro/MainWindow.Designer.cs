@@ -197,14 +197,14 @@ namespace MocchiMacro
             this.footerRow.Dock = System.Windows.Forms.DockStyle.Bottom;
             this.footerRow.Location = new System.Drawing.Point(0, 170);
             this.footerRow.Name = "footerRow";
-            this.footerRow.Size = new System.Drawing.Size(420, 18);
+            this.footerRow.Size = new System.Drawing.Size(420, 26);
             this.footerRow.TabIndex = 2;
             //
             // footerBand
             //
             this.footerBand.Location = new System.Drawing.Point(0, 0);
             this.footerBand.Name = "footerBand";
-            this.footerBand.Size = new System.Drawing.Size(420, 18);
+            this.footerBand.Size = new System.Drawing.Size(420, 26);
             this.footerBand.TabIndex = 0;
             this.footerBand.TabStop = false;
             //
@@ -213,7 +213,7 @@ namespace MocchiMacro
             this.updateNoticeLink.Dock = System.Windows.Forms.DockStyle.Fill;
             this.updateNoticeLink.Location = new System.Drawing.Point(0, 0);
             this.updateNoticeLink.Name = "updateNoticeLink";
-            this.updateNoticeLink.Size = new System.Drawing.Size(420, 18);
+            this.updateNoticeLink.Size = new System.Drawing.Size(420, 26);
             this.updateNoticeLink.TabIndex = 1;
             this.updateNoticeLink.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
             this.updateNoticeLink.Visible = false;
@@ -235,7 +235,7 @@ namespace MocchiMacro
             this.AcceptButton = this.goButton;
             this.AutoScaleDimensions = new System.Drawing.SizeF(96F, 96F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Dpi;
-            this.ClientSize = new System.Drawing.Size(420, 188);
+            this.ClientSize = new System.Drawing.Size(420, 196);
             this.Controls.Add(this.controlsColumn);
             this.Controls.Add(this.mascotBox);
             this.Controls.Add(this.footerRow);

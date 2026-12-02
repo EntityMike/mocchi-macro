@@ -39,9 +39,9 @@ MocchiMacro.AnimationViewer/bin/Debug/net48/MocchiMacro.AnimationViewer.exe
 
 ### Regenerating the art
 
-There's nothing to regenerate for the mascot or the About box's art: re-export the PNG from the pixel-art editor into `art/png/` under the same name, then build and look it over in the animation viewer. A new frame name also needs its line in `MascotAnimation`.
+There's nothing to regenerate for the mascot, the About box's art, or the footer band's keycaps: re-export the PNG from the pixel-art editor into `art/png/` under the same name, then build and look it over (the mascot and the About box's art in the animation viewer, the keycaps in the tool). A new frame name also needs its line in `MascotAnimation`. A new keycap needs nothing but its `keycap-*.png`.
 
-The footer band's tiles and `art/Mocchi.ico` can't be remade from the repo for now. The script that made them is archived outside it, and the keycap footer band and the M keycap icon will replace them.
+`art/Mocchi.ico` can't be remade from the repo for now. The script that made it is archived outside it, and the M keycap icon will replace it.
 
 ### Releasing
 
@@ -72,10 +72,10 @@ Settings are saved once on close, not on each change. Rapid rewrites of `user.co
 ### The art: exported PNGs to the mascot and the footer band
 
 - The PNGs in `art/png/` are the source of truth (ADR 0009): the repo owner draws them in a pixel-art editor and exports them under the names the code uses, and they're committed as they are. Change them by re-exporting, never by editing the committed files. `art/README.md` has the art's terms.
-- The main project embeds them as resources: the mascot's frames and the About box's art as `Mascot.<frame>.png`, the footer band's tiles as `footer-band-<n>.png`, and `Mocchi.ico`. `MascotArt` loads them and enlarges them 3× without smoothing.
+- The main project embeds them as resources: the mascot's frames and the About box's art as `Mascot.<frame>.png`, the footer band's keycaps as `keycap-<name>.png`, and `Mocchi.ico`. `MascotArt` loads the frames and enlarges them 3× without smoothing.
 - `MascotAnimation` picks the frame from the time passed in, with no clock or window of its own, for the mascot and for the About box's art. Their timings live only there. A test plays every animation through and loads each frame it names, so a missing or misspelled PNG fails a test rather than the window.
-- `FooterBand` lays the tiles side by side, in the order copied from `art/footer-band.txt`'s `order` line, into one image as wide as the footer row. It's built once at startup. A test fails if the two orders differ.
-- The footer band's tiles and `art/Mocchi.ico` were made from text grids by a script that's no longer in the repo; "Regenerating the art" says what that means for now.
+- `FooterBand` lays keycaps picked at random, never the same one twice in a row, into one image as wide as the footer row. The pool is every embedded `keycap-*` resource. Each is trimmed to its drawn part, drawn at 1× (unenlarged at every display scaling), laid 2 px from the next, and raised a random 0–3 px. It's built once at startup from a `Random` the window passes in; the tests pass a seeded one.
+- `art/Mocchi.ico` was made from text grids by a script that's no longer in the repo; "Regenerating the art" says what that means for now.
 
 ### Project constraints worth knowing
 

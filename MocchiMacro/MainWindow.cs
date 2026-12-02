@@ -17,9 +17,9 @@
 // while Go types, then it plays success if the outcome is Done and error otherwise, including
 // an empty box. Startup messages don't make it play error, since that's only about Go.
 // The title bar shows the tool's version, such as "Mocchi Macro 1.0.0".
-// A footer row along the bottom shows the footer band, a still strip of pixel-art grass. At
-// startup the tool asks GitHub for its latest release; if it's newer, the update notice, a link
-// to the releases page, takes the band's place.
+// A footer row along the bottom shows the footer band, a still row of pixel-art keycaps picked
+// at random, so each start has its own row. At startup the tool asks GitHub for its latest
+// release; if it's newer, the update notice, a link to the releases page, takes the band's place.
 // A small "?" button in the top-left corner, above the mascot, opens the About box.
 
 using System;
@@ -86,12 +86,13 @@ namespace MocchiMacro
         }
 
         // The footer row is docked along the window's bottom, so it grows with the window at
-        // higher scaling (about 27 px tall at 150%), while the band, like the mascot, stays 18 px.
-        // The band sits on the row's bottom edge, so the grass meets the bottom of the window.
-        // It's built once, as wide as the row, now the window has its final width.
+        // higher scaling (39 px tall at 150%), while the band's keycaps stay at their own pixel
+        // size, 26 px tall. The band sits on the row's bottom edge, so the lowest keycaps meet
+        // the bottom of the window. It's built once, as wide as the row, now the window has its
+        // final width, from a fresh Random so each start has its own row.
         void ShowFooterBand()
         {
-            footerBand.Image = FooterBand.Build(footerRow.Width);
+            footerBand.Image = FooterBand.Build(footerRow.Width, new Random());
             footerBand.Bounds = new Rectangle(0, footerRow.Height - footerBand.Image.Height,
                 footerRow.Width, footerBand.Image.Height);
         }

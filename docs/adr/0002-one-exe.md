@@ -1,6 +1,6 @@
 # The tool ships as one .exe with nothing beside it
 
-Organizers download one file and run it, with nothing to install or unzip and nothing to lose by moving it. So everything the tool needs is inside the .exe: the mascot's frames, the footer band's tiles, and the icon are embedded resources, and DPI awareness is declared in `app.manifest`, so there's no `App.config` and no `MocchiMacro.exe.config` beside the .exe.
+Organizers download one file and run it, with nothing to install or unzip and nothing to lose by moving it. So everything the tool needs is inside the .exe: the mascot's frames, the footer band's keycaps, and the icon are embedded resources, and DPI awareness is declared in `app.manifest`, so there's no `App.config` and no `MocchiMacro.exe.config` beside the .exe.
 
 The main project references no NuGet packages, since each would be a DLL beside the .exe or a build step to pack it in. The test and live check projects can, because they don't ship.
 
