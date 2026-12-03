@@ -13,7 +13,7 @@ What's changed in each release is in the [changelog](CHANGELOG.md).
 ## Requirements
 
 - Windows 10 (version 1903+) or Windows 11.
-- Monster Rancher 1 DX or Monster Rancher 2 DX.
+- Monster Rancher 1 DX or Monster Rancher 2 DX on Steam, game version 1.0.0.2. That's the version the tool was tested on. Other versions may work, but haven't been tested.
 
 The tool needs .NET Framework 4.8, which is already part of these versions of Windows.
 
