@@ -2,8 +2,8 @@
 // what the tool is, who made it, and where to get help. The About box's art, Saitama from
 // One-Punch Man, stands on the left: each time the box opens he stares, then says "OK" in a
 // speech bubble, which stays. On the right are the name and version, what the tool does, the
-// copyright and license, links to help, support, and the game, thanks, the not-affiliated
-// line, and "Enjoy!".
+// copyright and license, links to help, support, and the game, the not-affiliated line, and
+// "Enjoy!".
 // The name, description, and copyright come from the .exe's file details through ToolDetails.
 // Nothing is fetched: a link only opens the default browser when clicked. OK, Enter, and Esc
 // close it.

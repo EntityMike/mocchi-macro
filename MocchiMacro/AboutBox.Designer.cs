@@ -36,7 +36,6 @@ namespace MocchiMacro
             this.helpLink = new System.Windows.Forms.LinkLabel();
             this.supportLink = new System.Windows.Forms.LinkLabel();
             this.steamLink = new System.Windows.Forms.LinkLabel();
-            this.thanksLabel = new System.Windows.Forms.Label();
             this.notAffiliatedLabel = new System.Windows.Forms.Label();
             this.enjoyLabel = new System.Windows.Forms.Label();
             this.okButton = new System.Windows.Forms.Button();
@@ -63,7 +62,6 @@ namespace MocchiMacro
             this.textColumn.Controls.Add(this.helpLink);
             this.textColumn.Controls.Add(this.supportLink);
             this.textColumn.Controls.Add(this.steamLink);
-            this.textColumn.Controls.Add(this.thanksLabel);
             this.textColumn.Controls.Add(this.notAffiliatedLabel);
             this.textColumn.Controls.Add(this.enjoyLabel);
             this.textColumn.Controls.Add(this.okButton);
@@ -126,15 +124,6 @@ namespace MocchiMacro
             this.steamLink.UseMnemonic = false;
             this.steamLink.LinkClicked += new System.Windows.Forms.LinkLabelLinkClickedEventHandler(this.Link_LinkClicked);
             //
-            // thanksLabel
-            //
-            this.thanksLabel.AutoSize = true;
-            this.thanksLabel.Margin = new System.Windows.Forms.Padding(0, 10, 0, 2);
-            this.thanksLabel.Name = "thanksLabel";
-            this.thanksLabel.TabIndex = 6;
-            this.thanksLabel.Text = "Thanks to Koei Tecmo, for releasing Monster Rancher 1 & 2 DX,\r\nand to the Monster Rancher community.";
-            this.thanksLabel.UseMnemonic = false;
-            //
             // notAffiliatedLabel
             //
             this.notAffiliatedLabel.AutoSize = true;
@@ -196,7 +185,6 @@ namespace MocchiMacro
         private System.Windows.Forms.LinkLabel helpLink;
         private System.Windows.Forms.LinkLabel supportLink;
         private System.Windows.Forms.LinkLabel steamLink;
-        private System.Windows.Forms.Label thanksLabel;
         private System.Windows.Forms.Label notAffiliatedLabel;
         private System.Windows.Forms.Label enjoyLabel;
         private System.Windows.Forms.Button okButton;

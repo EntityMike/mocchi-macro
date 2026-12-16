@@ -89,6 +89,11 @@ When the tool starts, it asks GitHub once for the latest release. That's the onl
 
 The tool saves your game and typing rate in `%LOCALAPPDATA%\MocchiMacro\` when you close it. A new release, or moving the .exe to another folder, starts over from the defaults: MR2 DX at 10 keys per second.
 
+## Thanks
+
+- Koei Tecmo, for making one of my favorite franchises and re-releasing MR1+2 as DX versions
+- [Monster Fenrick](https://legendcup.com), for always providing helpful feedback and suggestions
+
 ## Not affiliated with Koei Tecmo
 
 Mocchi Macro is a fan-made tool, not affiliated with or endorsed by Koei Tecmo. Monster Rancher and Mocchi are theirs, and so are the game screenshots in `docs/screenshots/`.
