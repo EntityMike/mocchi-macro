@@ -66,6 +66,7 @@
     <Compile Include="Typist.cs" />
     <Compile Include="UpdateCheck.cs" />
     <Compile Include="User32GamePort.cs" />
+    <Compile Include="WebLink.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
     <None Include="Properties\Settings.settings">
       <Generator>SettingsSingleFileGenerator</Generator>

@@ -125,15 +125,7 @@ namespace MocchiMacro
         // closes the page before downloading.
         void UpdateNoticeLink_LinkClicked(object sender, LinkLabelLinkClickedEventArgs e)
         {
-            // Without a default browser this throws, and WinForms' crash dialog would come up
-            // mid-tournament. Nothing happens instead, as when the check fails.
-            try
-            {
-                Process.Start(UpdateCheck.LatestReleasePageUrl);
-            }
-            catch (Exception)
-            {
-            }
+            WebLink.Open(UpdateCheck.LatestReleasePageUrl);
         }
 
         // The About box while it's open, so the hotkey can close it.

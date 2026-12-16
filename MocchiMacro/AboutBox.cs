@@ -100,15 +100,7 @@ namespace MocchiMacro
 
         void Link_LinkClicked(object sender, LinkLabelLinkClickedEventArgs e)
         {
-            // Without a default browser this throws; nothing happens instead, as with the
-            // update notice.
-            try
-            {
-                Process.Start((string)e.Link.LinkData);
-            }
-            catch (Exception)
-            {
-            }
+            WebLink.Open((string)e.Link.LinkData);
         }
     }
 }
