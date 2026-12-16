@@ -28,7 +28,8 @@ namespace MocchiMacro.Tests
             Assert.AreEqual(expected, ToolDetails.NameAndVersion);
         }
 
-        // Properties → Details doesn't show it on Windows 10 and 11, but the version resource has it.
+        // Windows calls the description "Comments" in the version resource. Properties → Details
+        // doesn't show it on Windows 10 and 11, but it's there.
         [TestMethod]
         public void TheDescriptionIsTheFilesComments()
         {

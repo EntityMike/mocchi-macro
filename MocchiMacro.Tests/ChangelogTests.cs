@@ -1,5 +1,5 @@
 // Changelog tests: CHANGELOG.md's newest entry is for the version the tool is built as. Bumping
-// AssemblyVersion for a release without adding its changelog entry, or the other way round,
+// AssemblyVersion for a release without adding its changelog entry, or the other way around,
 // fails here instead of shipping.
 
 using System;
