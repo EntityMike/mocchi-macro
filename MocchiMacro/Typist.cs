@@ -1,8 +1,10 @@
 // Types a search text into the game's monster field by clicking keys on its keyboard, using
 // the keyboard layout of the game it was given: it brings the game to the front (restoring it
 // if minimized), clicks BS enough times to clear the field, then each key of the search text.
-// It never clicks Ent., so the organizer can check the text and run the search themselves,
-// except that a 12th character moves the game on by itself, as Ent. does. A search text with a
+// With Run search on, it then clicks Ent. to run the search, unless the search text has
+// already moved the game on to the next screen by itself, as the game it was given says, where
+// a click at Ent.'s spot would land on that screen. With Run search off, it stops before Ent., so
+// the organizer can check the text and run the search themselves. A search text with a
 // character the keyboard has no key for is refused before any click. It stops if the game
 // closes or another window takes the front partway through. It reports how typing went, and
 // clicks nothing more once something has gone wrong.
@@ -34,17 +36,21 @@ namespace MocchiMacro
         // Once in front, the game needs a moment before it takes clicks.
         const int ReadyAfterInFrontMs = 500;
 
-        readonly IGamePort game;
-        readonly KeyboardLayout layout;
+        readonly IGamePort port;
+        readonly Game game;
 
-        public Typist(IGamePort game, KeyboardLayout layout)
+        public Typist(IGamePort port, Game game)
         {
+            this.port = port;
             this.game = game;
-            this.layout = layout;
         }
 
-        public TypingOutcome Type(string searchText, int typingRate)
+        // With runSearch, Ent. is clicked after the last key, unless the search text has already
+        // moved the game on by itself.
+        public TypingOutcome Type(string searchText, int typingRate, bool runSearch)
         {
+            KeyboardLayout layout = game.Layout;
+
             // Checked before any click, BS included, so text the keyboard can't type leaves the
             // monster field as it was. The search text box already drops such characters; this
             // guards text that reaches the typist another way.
@@ -53,51 +59,54 @@ namespace MocchiMacro
                 return TypingOutcome.CharacterWithoutKey;
             }
 
-            if (!game.FindGame())
+            if (!port.FindGame())
             {
                 return TypingOutcome.GameNotFound;
             }
 
             // Restore only a minimized game: restoring a maximized one would shrink it.
-            if (game.IsMinimized())
+            if (port.IsMinimized())
             {
-                game.Restore();
+                port.Restore();
             }
 
             // Clicks land on whatever window is in front at the key's spot, so the game must
             // really be in front before the first one.
-            game.BringToFront();
-            long askedMs = game.NowMs;
-            while (!game.IsInFront())
+            port.BringToFront();
+            long askedMs = port.NowMs;
+            while (!port.IsInFront())
             {
-                if (!game.GameStillExists())
+                if (!port.GameStillExists())
                 {
                     return TypingOutcome.GameClosed;
                 }
 
-                if (game.NowMs - askedMs >= InFrontTimeoutMs)
+                if (port.NowMs - askedMs >= InFrontTimeoutMs)
                 {
                     return TypingOutcome.GameNotInFront;
                 }
 
-                game.Wait(InFrontCheckMs);
+                port.Wait(InFrontCheckMs);
             }
-            game.Wait(ReadyAfterInFrontMs);
+            port.Wait(ReadyAfterInFrontMs);
 
+            // Ent. is one more key on the same schedule, with the same check before it, so it's
+            // never reached once typing has stopped partway.
             PointF[] keys = Enumerable.Repeat(layout.Backspace, ClearCount)
                 .Concat(searchText.Select(layout.KeyCenter))
+                .Concat(runSearch && !game.SearchTextMovesGameOn(searchText) ? new[] { layout.Enter } : new PointF[0])
                 .ToArray();
 
             // Schedule each click against the clock (click n at n intervals from the start)
             // instead of waiting a fixed gap, so late wake-ups don't add up.
             double intervalMs = 1000.0 / typingRate;
-            long startMs = game.NowMs;
+            long startMs = port.NowMs;
             for (int n = 0; n < keys.Length; n++)
             {
-                long waitMs = startMs + (long)(n * intervalMs) - game.NowMs;
+                long waitMs = startMs + (long)(n * intervalMs) - port.NowMs;
                 if (waitMs > 0)
                 {
-                    game.Wait((int)waitMs);
+                    port.Wait((int)waitMs);
                 }
 
                 TypingOutcome? stop = ReasonToStop();
@@ -107,8 +116,8 @@ namespace MocchiMacro
                 }
 
                 // Read the client area before every click, so typing follows the window if it moves.
-                Rectangle picture = FindPicture(game.ReadClientArea());
-                game.Click(ToScreen(keys[n], picture));
+                Rectangle picture = FindPicture(port.ReadClientArea());
+                port.Click(ToScreen(keys[n], picture));
             }
 
             // Checked once more after the last click: the port skips a press when the game has
@@ -121,12 +130,12 @@ namespace MocchiMacro
         // is at the key's spot. A minimized game's clicks would land at the edge of the screen.
         TypingOutcome? ReasonToStop()
         {
-            if (!game.GameStillExists())
+            if (!port.GameStillExists())
             {
                 return TypingOutcome.GameClosed;
             }
 
-            if (!game.IsInFront())
+            if (!port.IsInFront())
             {
                 return TypingOutcome.GameLeftFront;
             }

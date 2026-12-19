@@ -25,11 +25,11 @@ The tool needs .NET Framework 4.8, which is already part of these versions of Wi
    1. Press the **hotkey**, Ctrl+Alt+Shift+M, or the one shown in the tool's window if it had to use another (see [The hotkey](#the-hotkey)). The tool comes to the front with the search text selected, so you can type straight over the last one.
    2. Type the monster's name, or just enough of it to narrow the search, and press Enter (or click **Go**).
    3. The tool brings the game to the front, clears the monster field, and clicks out the name on the keyboard. Leave the mouse alone while it types: the tool moves your real mouse cursor and clicks with it. If another window comes to the front, such as with Alt+Tab, the tool stops typing.
-   4. When it's done, the game is in front again. Check the monster field and press Ent. in the game yourself (it's labeled `END` in MR1 DX). The tool never presses it for you.
+   4. When it's done, the game is in front again. Check the monster field and press Ent. in the game yourself (it's labeled `END` in MR1 DX). Or, to have the tool press it for you so the search runs straight away, check **Press Ent. after** (**Press END after** in MR1 DX) under the game dropdown. It remembers that for next time too.
 
 ### Good to know
 
-- **12 characters at most.** The monster field holds 12 characters, so the search text does too. The 12th character moves the game on to the next screen by itself, so after a 12-character name there's no Ent. to press.
+- **12 characters at most.** The monster field holds 12 characters, so the search text does too. In MR2 DX the 12th character moves the game on to the next screen by itself, so after a 12-character name there's no Ent. to press, and the tool doesn't press it even when the box is checked. In MR1 DX the 12th character only moves the game's cursor onto `END`, which still has to be pressed, by you or by the tool.
 - **Characters the keyboard doesn't have are dropped.** A note under the search text says which ones were dropped. Spaces are dropped too, since the keyboard has no space key.
 - **Symbols are typed with stand-ins.** To type one of the keyboard's symbols, type its stand-in and the tool swaps it in. Hover over the search text to see the stand-ins for your game.
 

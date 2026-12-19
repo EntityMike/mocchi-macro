@@ -17,7 +17,7 @@ namespace MocchiMacro.Tests
             // measured position in the 1600x900 screenshot plus that offset.
             var game = new FakeGamePort { ClientArea = new Rectangle(100, 50, 1600, 900) };
 
-            TypingOutcome outcome = new Typist(game, KeyboardLayout.Mr2Dx).Type("Mocchi", 10);
+            TypingOutcome outcome = new Typist(game, Game.Mr2Dx).Type("Mocchi", 10, runSearch: false);
 
             var backspace = new Point(1297, 721);
             Point[] expected = Enumerable.Repeat(backspace, 12).Concat(new[]
@@ -38,7 +38,7 @@ namespace MocchiMacro.Tests
         {
             var game = new FakeGamePort { ClientArea = new Rectangle(0, 0, 854, 480) };
 
-            new Typist(game, KeyboardLayout.Mr2Dx).Type("Mocchi", 10);
+            new Typist(game, Game.Mr2Dx).Type("Mocchi", 10, runSearch: false);
 
             // Reference x times 854/1600 and y times 480/900, fractions cut off.
             Point[] expected = Enumerable.Repeat(new Point(638, 358), 12).Concat(new[]
@@ -58,7 +58,7 @@ namespace MocchiMacro.Tests
         {
             var game = new FakeGamePort { ClientArea = new Rectangle(0, 0, 1920, 1080) };
 
-            new Typist(game, KeyboardLayout.Mr2Dx).Type("Mocchi", 10);
+            new Typist(game, Game.Mr2Dx).Type("Mocchi", 10, runSearch: false);
 
             // Reference position times 1.2, fractions cut off.
             Point[] expected = Enumerable.Repeat(new Point(1436, 805), 12).Concat(new[]
@@ -78,7 +78,7 @@ namespace MocchiMacro.Tests
         {
             var game = new FakeGamePort { ClientArea = new Rectangle(0, 0, 3440, 1441) };
 
-            new Typist(game, KeyboardLayout.Mr2Dx).Type("Mocchi", 10);
+            new Typist(game, Game.Mr2Dx).Type("Mocchi", 10, runSearch: false);
 
             // 439 plus reference x times 2562/1600, and reference y times 1441/900,
             // fractions cut off.
@@ -99,7 +99,7 @@ namespace MocchiMacro.Tests
         {
             var game = new FakeGamePort { ClientArea = new Rectangle(0, 0, 1920, 1200) };
 
-            new Typist(game, KeyboardLayout.Mr2Dx).Type("Mocchi", 10);
+            new Typist(game, Game.Mr2Dx).Type("Mocchi", 10, runSearch: false);
 
             // The 1920x1080 positions, moved down past the 60 px bar on top.
             Point[] expected = Enumerable.Repeat(new Point(1436, 865), 12).Concat(new[]
@@ -119,7 +119,7 @@ namespace MocchiMacro.Tests
         {
             var game = new FakeGamePort { ClientArea = new Rectangle(0, 0, 1600, 900) };
 
-            new Typist(game, KeyboardLayout.Mr2Dx).Type("\u00B7", 10);
+            new Typist(game, Game.Mr2Dx).Type("\u00B7", 10, runSearch: false);
 
             // Left block row 6, column 3, at (495, 615.4) in the 1600x900 screenshot.
             Point[] expected = Enumerable.Repeat(new Point(1197, 671), 12)
@@ -132,7 +132,7 @@ namespace MocchiMacro.Tests
         {
             var game = new FakeGamePort { ClientArea = new Rectangle(0, 0, 1600, 900) };
 
-            TypingOutcome outcome = new Typist(game, KeyboardLayout.Mr1Dx).Type("Mocchi", 10);
+            TypingOutcome outcome = new Typist(game, Game.Mr1Dx).Type("Mocchi", 10, runSearch: false);
 
             // MR1 DX's BS is the ← key on the grid, right block row 5, column 4, at its
             // position in docs/screenshots/mr1/ingamekeyboard.png minus the window border.
@@ -154,7 +154,7 @@ namespace MocchiMacro.Tests
         {
             var game = new FakeGamePort { ClientArea = new Rectangle(0, 0, 854, 480) };
 
-            new Typist(game, KeyboardLayout.Mr1Dx).Type("Mocchi", 10);
+            new Typist(game, Game.Mr1Dx).Type("Mocchi", 10, runSearch: false);
 
             // Reference x times 854/1600 and y times 480/900, fractions cut off.
             Point[] expected = Enumerable.Repeat(new Point(548, 285), 12).Concat(new[]
@@ -174,7 +174,7 @@ namespace MocchiMacro.Tests
         {
             var game = new FakeGamePort { ClientArea = new Rectangle(0, 0, 3440, 1441) };
 
-            new Typist(game, KeyboardLayout.Mr1Dx).Type("Mocchi", 10);
+            new Typist(game, Game.Mr1Dx).Type("Mocchi", 10, runSearch: false);
 
             // 439 plus reference x times 2562/1600, and reference y times 1441/900,
             // fractions cut off.
@@ -203,7 +203,7 @@ namespace MocchiMacro.Tests
                 }
             };
 
-            new Typist(game, KeyboardLayout.Mr2Dx).Type("Mocchi", 10);
+            new Typist(game, Game.Mr2Dx).Type("Mocchi", 10, runSearch: false);
 
             Point[] expected = Enumerable.Repeat(new Point(1297, 721), 12).Concat(new[]
             {
@@ -225,7 +225,7 @@ namespace MocchiMacro.Tests
         {
             var game = new FakeGamePort();
 
-            new Typist(game, KeyboardLayout.Mr2Dx).Type("Mocchi", typingRate);
+            new Typist(game, Game.Mr2Dx).Type("Mocchi", typingRate, runSearch: false);
 
             // 12 BS clicks plus 6 keys, each one interval after the one before, counted from the
             // first click (which waits for the game to be in front).
@@ -239,7 +239,7 @@ namespace MocchiMacro.Tests
         {
             var game = new FakeGamePort { Minimized = true };
 
-            TypingOutcome outcome = new Typist(game, KeyboardLayout.Mr2Dx).Type("M", 10);
+            TypingOutcome outcome = new Typist(game, Game.Mr2Dx).Type("M", 10, runSearch: false);
 
             // The restored 1600x900 positions: 12 BS, then M.
             Point[] expected = Enumerable.Repeat(new Point(1197, 671), 12)
@@ -253,7 +253,7 @@ namespace MocchiMacro.Tests
         {
             var game = new FakeGamePort { ComesToFrontAfterMs = 1200 };
 
-            TypingOutcome outcome = new Typist(game, KeyboardLayout.Mr2Dx).Type("Mocchi", 10);
+            TypingOutcome outcome = new Typist(game, Game.Mr2Dx).Type("Mocchi", 10, runSearch: false);
 
             Assert.AreEqual(TypingOutcome.Done, outcome);
             Assert.AreEqual(1700, game.Clicks[0].AtMs);
@@ -266,7 +266,7 @@ namespace MocchiMacro.Tests
         {
             var game = new FakeGamePort { ComesToFrontAfterMs = comesToFrontAfterMs };
 
-            TypingOutcome outcome = new Typist(game, KeyboardLayout.Mr2Dx).Type("Mocchi", 10);
+            TypingOutcome outcome = new Typist(game, Game.Mr2Dx).Type("Mocchi", 10, runSearch: false);
 
             Assert.AreEqual(TypingOutcome.GameNotInFront, outcome);
             Assert.AreEqual(0, game.Clicks.Count);
@@ -284,7 +284,7 @@ namespace MocchiMacro.Tests
                 }
             };
 
-            TypingOutcome outcome = new Typist(game, KeyboardLayout.Mr2Dx).Type("Mocchi", 10);
+            TypingOutcome outcome = new Typist(game, Game.Mr2Dx).Type("Mocchi", 10, runSearch: false);
 
             Assert.AreEqual(TypingOutcome.GameClosed, outcome);
             Assert.AreEqual(5, game.Clicks.Count);
@@ -302,7 +302,7 @@ namespace MocchiMacro.Tests
                 }
             };
 
-            TypingOutcome outcome = new Typist(game, KeyboardLayout.Mr2Dx).Type("Mocchi", 10);
+            TypingOutcome outcome = new Typist(game, Game.Mr2Dx).Type("Mocchi", 10, runSearch: false);
 
             Assert.AreEqual(TypingOutcome.GameLeftFront, outcome);
             Assert.AreEqual(5, game.Clicks.Count);
@@ -331,7 +331,7 @@ namespace MocchiMacro.Tests
                 }
             };
 
-            TypingOutcome outcome = new Typist(game, KeyboardLayout.Mr2Dx).Type("Mocchi", 10);
+            TypingOutcome outcome = new Typist(game, Game.Mr2Dx).Type("Mocchi", 10, runSearch: false);
 
             Assert.AreEqual(expected, outcome);
         }
@@ -342,7 +342,7 @@ namespace MocchiMacro.Tests
             var game = new FakeGamePort { ComesToFrontAfterMs = null };
             game.AfterWait = () => game.GameRunning = false;
 
-            TypingOutcome outcome = new Typist(game, KeyboardLayout.Mr2Dx).Type("Mocchi", 10);
+            TypingOutcome outcome = new Typist(game, Game.Mr2Dx).Type("Mocchi", 10, runSearch: false);
 
             Assert.AreEqual(TypingOutcome.GameClosed, outcome);
             Assert.AreEqual(0, game.Clicks.Count);
@@ -353,7 +353,7 @@ namespace MocchiMacro.Tests
         {
             var game = new FakeGamePort { GameRunning = false };
 
-            TypingOutcome outcome = new Typist(game, KeyboardLayout.Mr2Dx).Type("Mocchi", 10);
+            TypingOutcome outcome = new Typist(game, Game.Mr2Dx).Type("Mocchi", 10, runSearch: false);
 
             Assert.AreEqual(TypingOutcome.GameNotFound, outcome);
             Assert.AreEqual(0, game.Clicks.Count);
@@ -366,10 +366,117 @@ namespace MocchiMacro.Tests
         {
             var game = new FakeGamePort();
 
-            TypingOutcome outcome = new Typist(game, KeyboardLayout.Mr2Dx).Type(searchText, 10);
+            TypingOutcome outcome = new Typist(game, Game.Mr2Dx).Type(searchText, 10, runSearch: false);
 
             Assert.AreEqual(TypingOutcome.CharacterWithoutKey, outcome);
             Assert.AreEqual(0, game.Clicks.Count);
         }
+
+        // Ent. is END in MR1 DX, below the grid, and Ent. in MR2 DX, one row below BS, at their
+        // measured positions in the 1600x900 screenshots.
+        [TestMethod]
+        [DataRow("MR1 DX", 1242, 710)]
+        [DataRow("MR2 DX", 1198, 727)]
+        public void WithRunSearchOnEntIsClickedAtItsMeasuredPositionOneIntervalAfterTheLastKey(string gameName, int entX, int entY)
+        {
+            var game = new FakeGamePort();
+
+            TypingOutcome outcome = new Typist(game, GameNamed(gameName)).Type("Mocchi", 10, runSearch: true);
+
+            // 12 BS clicks, 6 keys, then Ent.
+            Assert.AreEqual(TypingOutcome.Done, outcome);
+            Assert.AreEqual(19, game.Clicks.Count);
+            Assert.AreEqual(new Point(entX, entY), game.Clicks[18].Point);
+            Assert.AreEqual(100, game.Clicks[18].AtMs - game.Clicks[17].AtMs);
+        }
+
+        // MR1 DX's 12th character only moves the cursor onto END, so END is still clicked. MR2
+        // DX's moves the game on to the next screen, where a click at Ent.'s spot would land.
+        [TestMethod]
+        public void WithRunSearchOnAndTwelveCharactersMr1DxClicksEndLast()
+        {
+            var game = new FakeGamePort();
+
+            TypingOutcome outcome = new Typist(game, Game.Mr1Dx).Type("Mocchimocchi", 10, runSearch: true);
+
+            // 12 BS clicks, 12 keys, then END.
+            Assert.AreEqual(TypingOutcome.Done, outcome);
+            Assert.AreEqual(25, game.Clicks.Count);
+            Assert.AreEqual(new Point(1242, 710), game.Clicks[24].Point);
+        }
+
+        [TestMethod]
+        public void WithRunSearchOnAndTwelveCharactersMr2DxClicksNoEnt()
+        {
+            var game = new FakeGamePort();
+
+            TypingOutcome outcome = new Typist(game, Game.Mr2Dx).Type("Mocchimocchi", 10, runSearch: true);
+
+            // 12 BS clicks and 12 keys, the last being i.
+            Assert.AreEqual(TypingOutcome.Done, outcome);
+            Assert.AreEqual(24, game.Clicks.Count);
+            Assert.AreEqual(new Point(960, 335), game.Clicks[23].Point);
+        }
+
+        // A half-typed search text must never be searched. Stopping after the 5th click is
+        // partway through BS; after the 18th, it's at the last key, just before Ent.
+        [TestMethod]
+        [DataRow(5, true, TypingOutcome.GameClosed)]
+        [DataRow(5, false, TypingOutcome.GameLeftFront)]
+        [DataRow(18, true, TypingOutcome.GameClosed)]
+        [DataRow(18, false, TypingOutcome.GameLeftFront)]
+        public void WithRunSearchOnWhenTypingStopsPartwayEntIsNotClicked(int clicksBeforeStop, bool closes, TypingOutcome expected)
+        {
+            var game = new FakeGamePort();
+            game.AfterClick = () =>
+            {
+                if (game.Clicks.Count == clicksBeforeStop)
+                {
+                    CloseOrLeaveFront(game, closes);
+                }
+            };
+
+            TypingOutcome outcome = new Typist(game, Game.Mr2Dx).Type("Mocchi", 10, runSearch: true);
+
+            Assert.AreEqual(expected, outcome);
+            Assert.AreEqual(clicksBeforeStop, game.Clicks.Count);
+            Assert.IsFalse(game.Clicks.Any(c => c.Point == new Point(1198, 727)));
+        }
+
+        // The real port skips the press when the game goes during the click, so Ent. may not have
+        // reached the game and the search may not have run.
+        [TestMethod]
+        [DataRow(true, TypingOutcome.GameClosed)]
+        [DataRow(false, TypingOutcome.GameLeftFront)]
+        public void WithRunSearchOnWhenTheGameGoesDuringTheEntClickItIsNotReportedDone(bool closes, TypingOutcome expected)
+        {
+            var game = new FakeGamePort();
+            game.AfterClick = () =>
+            {
+                // 12 BS clicks, 6 keys, then Ent.
+                if (game.Clicks.Count == 19)
+                {
+                    CloseOrLeaveFront(game, closes);
+                }
+            };
+
+            TypingOutcome outcome = new Typist(game, Game.Mr2Dx).Type("Mocchi", 10, runSearch: true);
+
+            Assert.AreEqual(expected, outcome);
+        }
+
+        static void CloseOrLeaveFront(FakeGamePort game, bool closes)
+        {
+            if (closes)
+            {
+                game.GameRunning = false;
+            }
+            else
+            {
+                game.LeaveFront();
+            }
+        }
+
+        static Game GameNamed(string name) => Game.All.Single(g => g.Name == name);
     }
 }

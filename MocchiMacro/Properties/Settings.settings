@@ -10,5 +10,8 @@
     <Setting Name="Game" Type="System.String" Scope="User">
       <Value Profile="(Default)">MR2 DX</Value>
     </Setting>
+    <Setting Name="RunSearch" Type="System.Boolean" Scope="User">
+      <Value Profile="(Default)">False</Value>
+    </Setting>
   </Settings>
 </SettingsFile>

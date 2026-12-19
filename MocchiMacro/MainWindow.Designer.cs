@@ -42,6 +42,7 @@ namespace MocchiMacro
             this.gameBox = new System.Windows.Forms.ComboBox();
             this.searchTextToolTip = new System.Windows.Forms.ToolTip(this.components);
             this.hotkeyLabel = new System.Windows.Forms.Label();
+            this.runSearchBox = new System.Windows.Forms.CheckBox();
             this.mascotTimer = new System.Windows.Forms.Timer(this.components);
             this.footerRow = new System.Windows.Forms.Panel();
             this.footerBand = new System.Windows.Forms.PictureBox();
@@ -67,6 +68,7 @@ namespace MocchiMacro
             this.controlsColumn.Controls.Add(this.statusLabel);
             this.controlsColumn.Controls.Add(this.gameBox);
             this.controlsColumn.Controls.Add(this.hotkeyLabel);
+            this.controlsColumn.Controls.Add(this.runSearchBox);
             this.controlsColumn.Location = new System.Drawing.Point(120, 12);
             this.controlsColumn.Name = "controlsColumn";
             this.controlsColumn.Size = new System.Drawing.Size(288, 146);
@@ -184,6 +186,17 @@ namespace MocchiMacro
             this.hotkeyLabel.Size = new System.Drawing.Size(0, 15);
             this.hotkeyLabel.TabIndex = 9;
             //
+            // runSearchBox
+            //
+            this.runSearchBox.AutoSize = true;
+            this.runSearchBox.Location = new System.Drawing.Point(181, 126);
+            this.runSearchBox.Name = "runSearchBox";
+            this.runSearchBox.Size = new System.Drawing.Size(107, 19);
+            this.runSearchBox.TabIndex = 10;
+            this.runSearchBox.Text = "Press Ent. after";
+            this.runSearchBox.UseVisualStyleBackColor = true;
+            this.runSearchBox.CheckedChanged += new System.EventHandler(this.RunSearchBox_CheckedChanged);
+            //
             // mascotTimer
             //
             this.mascotTimer.Enabled = true;
@@ -270,6 +283,7 @@ namespace MocchiMacro
         private System.Windows.Forms.ToolTip searchTextToolTip;
         private System.Windows.Forms.ComboBox gameBox;
         private System.Windows.Forms.Label hotkeyLabel;
+        private System.Windows.Forms.CheckBox runSearchBox;
         private System.Windows.Forms.Timer mascotTimer;
         private System.Windows.Forms.Panel footerRow;
         private System.Windows.Forms.PictureBox footerBand;

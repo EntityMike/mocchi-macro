@@ -1,18 +1,22 @@
 // The tool's window: a search text box and a Go button that types the search text into
 // the game's monster field, a typing rate box that sets how many keys per second Go clicks,
-// and a game dropdown that picks which game Go types into, MR1 DX or MR2 DX. The typing rate
-// and the game are saved in the user settings when the window closes and restored at startup.
-// Switching games clears the search text box.
+// a game dropdown that picks which game Go types into, MR1 DX or MR2 DX, and the Run search
+// checkbox, which has Go click Ent. after the search text so the search runs. The checkbox is
+// labeled with the selected game's name for Ent., such as "Press END after" in MR1 DX. The
+// typing rate, the game, and Run search are saved in the user settings when the window closes
+// and restored at startup. Switching games clears the search text box.
 // The search text box swaps stand-ins such as '@' for the symbol keys they stand for, holds
 // at most 12 characters, and drops any character the selected game's keyboard has no key for,
 // with a note under it naming what was dropped or saying the text was cut to 12. Its tooltip
 // lists the stand-ins you can type in the selected game. Enter in it runs Go. While Go types,
-// it, both boxes, and the dropdown are disabled; then a status line between the search text
-// and the typing rate says how typing went.
+// it, both boxes, the dropdown, and the checkbox are disabled; then a status line between the
+// search text and the typing rate says how typing went, including whether the game has moved
+// on to the next screen or is waiting for the organizer to press Ent.
 // The hotkey brings the window to the front from any program with the search text selected,
 // so the organizer can type the next one over it. It's Ctrl+Alt+Shift+M, or a fallback when
 // another program already has that, or none when all three are taken; a label under the
 // typing rate shows which, and the status line says so at startup when it isn't the default.
+// The Run search checkbox shares that label's row, right-aligned under the game dropdown.
 // The mascot stands to the left of the controls and reacts to Go: its hands type in a loop
 // while Go types, then it plays success if the outcome is Done and error otherwise, including
 // an empty box. Startup messages don't make it play error, since that's only about Go.
@@ -66,6 +70,8 @@ namespace MocchiMacro
             // Selecting the game also sets the tooltip, below.
             gameBox.Items.AddRange(Game.All.ToArray());
             gameBox.SelectedItem = Game.All.FirstOrDefault(g => g.Name == Settings.Default.Game) ?? Game.Mr2Dx;
+
+            runSearchBox.Checked = Settings.Default.RunSearch;
 
             LayOutAroundMascot();
         }
@@ -203,6 +209,19 @@ namespace MocchiMacro
             // keyboard, only pasted.
             searchTextToolTip.SetToolTip(searchTextBox, string.Join("   ", SelectedGame.Layout.StandIns
                 .Where(s => s.StandIn < 128).Select(s => s.StandIn + " " + s.Symbol)));
+
+            // Named the way the game labels Ent., so the organizer knows which key it means. The
+            // box sizes itself to its text, so it's lined up with the column's right edge again,
+            // under the dropdown. Keep the label short: it shares the row with the hotkey label,
+            // which can be as long as "Hotkey: Ctrl+Alt+Shift+F9".
+            runSearchBox.Text = "Press " + SelectedGame.EntKeyLabel + " after";
+            runSearchBox.Left = controlsColumn.ClientSize.Width - runSearchBox.Width;
+        }
+
+        void RunSearchBox_CheckedChanged(object sender, EventArgs e)
+        {
+            // Saved with the typing rate, on close.
+            Settings.Default.RunSearch = runSearchBox.Checked;
         }
 
         async void GoButton_Click(object sender, EventArgs e)
@@ -218,6 +237,7 @@ namespace MocchiMacro
             string searchText = searchTextBox.Text;
             int typingRate = (int)typingRateBox.Value;
             Game game = SelectedGame;
+            bool runSearch = runSearchBox.Checked;
 
             // Disabled so a second Go can't start typing on top of the first.
             SetInputsEnabled(false);
@@ -227,8 +247,8 @@ namespace MocchiMacro
             {
                 // Typing takes seconds, so it runs off the UI thread to keep the window responsive.
                 TypingOutcome outcome = await Task.Run(
-                    () => new Typist(new User32GamePort(game.WindowTitle), game.Layout).Type(searchText, typingRate));
-                string description = DescribeOutcome(outcome, game, searchText);
+                    () => new Typist(new User32GamePort(game.WindowTitle), game).Type(searchText, typingRate, runSearch));
+                string description = DescribeOutcome(outcome, game, searchText, runSearch);
                 if (outcome == TypingOutcome.Done)
                 {
                     ShowStatus(description, SuccessColor);
@@ -263,18 +283,21 @@ namespace MocchiMacro
             searchTextBox.Enabled = enabled;
             typingRateBox.Enabled = enabled;
             gameBox.Enabled = enabled;
+            runSearchBox.Enabled = enabled;
             // Opening the About box would take the game out of the front partway through a name.
             aboutButton.Enabled = enabled;
         }
 
-        static string DescribeOutcome(TypingOutcome outcome, Game game, string searchText)
+        static string DescribeOutcome(TypingOutcome outcome, Game game, string searchText, bool runSearch)
         {
             switch (outcome)
             {
                 case TypingOutcome.Done:
-                    // The 12th character moves the game on by itself, as Ent. does, so by then
-                    // there's no monster field to check and pressing the key would hit the next screen.
-                    return searchText.Length == MaxSearchTextLength
+                    // Done with Run search on means the typist clicked Ent., unless the search
+                    // text moved the game on by itself; either way the game is on the next
+                    // screen, with no monster field to check, and pressing Ent. would hit that
+                    // screen. Otherwise the game is waiting for Ent.
+                    return runSearch || game.SearchTextMovesGameOn(searchText)
                         ? "Done. The game has moved on to the next screen."
                         : "Done. Check the monster field, then press " + game.EntKeyLabel + " in the game.";
                 // Names the game, so an organizer who picked the wrong one can tell.
