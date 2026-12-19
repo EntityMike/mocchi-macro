@@ -37,7 +37,7 @@ The keyboard's backspace key; deletes the last character in the monster field. L
 The keyboard's enter key; runs the search on what's in the monster field. Labeled `Ent.` in MR2 DX and `END` in MR1 DX.
 
 **Monster field**:
-The text field at the top of the keyboard screen that the keys type into, labeled `Monster:` in MR2 DX. It holds at most 12 characters, and the 12th moves the game on to the next screen, as Ent. does.
+The text field at the top of the keyboard screen that the keys type into, labeled `Monster:` in MR2 DX. It holds at most 12 characters. In MR2 DX the 12th moves the game on to the next screen, as Ent. does; in MR1 DX it only moves the game's cursor onto END.
 _Avoid_: Search box, name field
 
 ## Typing
@@ -49,6 +49,10 @@ _Avoid_: Name, input, query
 **Stand-in**:
 A character the keyboard has no key for, which the search text box swaps for the symbol key it stands for, such as `@` for ○.
 _Avoid_: Shortcut, alias
+
+**Run search**:
+The option that has Go click Ent. after the search text, so the search runs without the organizer pressing it. Off, Go stops before Ent.
+_Avoid_: Auto-enter, auto-continue, press END
 
 **Typing rate**:
 How many keys the tool clicks on the keyboard per second.
