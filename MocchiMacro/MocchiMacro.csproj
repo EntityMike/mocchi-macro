@@ -33,6 +33,12 @@
     <DefineConstants>TRACE</DefineConstants>
     <ErrorReport>prompt</ErrorReport>
     <WarningLevel>4</WarningLevel>
+    <!-- A Release build records its source and debug-file paths as /_/ rather than the folder
+         it was built in, so the published exe doesn't carry the builder's folder layout. Debug
+         builds keep the real paths, which the debugger uses to find the source. Set directly
+         rather than through ContinuousIntegrationBuild, which needs the SourceRoot item that
+         only SDK-style projects get. -->
+    <PathMap>$(MSBuildProjectDirectory)\=/_/</PathMap>
   </PropertyGroup>
   <ItemGroup>
     <Reference Include="System" />
