@@ -1,13 +1,14 @@
 // Types a search text into the game's monster field by clicking keys on its keyboard, using
 // the keyboard layout of the game it was given: it brings the game to the front (restoring it
 // if minimized), clicks BS enough times to clear the field, then each key of the search text.
-// With Run search on, it then clicks Ent. to run the search, unless the search text has
-// already moved the game on to the next screen by itself, as the game it was given says, where
-// a click at Ent.'s spot would land on that screen. With Run search off, it stops before Ent., so
-// the organizer can check the text and run the search themselves. A search text with a
-// character the keyboard has no key for is refused before any click. It stops if the game
-// closes or another window takes the front partway through. It reports how typing went, and
-// clicks nothing more once something has gone wrong.
+// With Run search on, it then clicks Ent. as many times as the game it was given says it takes
+// to run the search: twice where a first click only moves the game's cursor onto Ent., and not
+// at all once the search text has moved the game on to the next screen by itself, where a click
+// at Ent.'s spot would land on that screen. With Run search off, it stops before Ent., so the
+// organizer can check the text and run the search themselves. A search text with a character
+// the keyboard has no key for is refused before any click. It stops if the game closes or
+// another window takes the front partway through. It reports how typing went, and clicks
+// nothing more once something has gone wrong.
 
 using System.Drawing;
 using System.Linq;
@@ -45,8 +46,8 @@ namespace MocchiMacro
             this.game = game;
         }
 
-        // With runSearch, Ent. is clicked after the last key, unless the search text has already
-        // moved the game on by itself.
+        // With runSearch, Ent. is clicked after the last key as many times as the game says the
+        // search text needs.
         public TypingOutcome Type(string searchText, int typingRate, bool runSearch)
         {
             KeyboardLayout layout = game.Layout;
@@ -90,11 +91,11 @@ namespace MocchiMacro
             }
             port.Wait(ReadyAfterInFrontMs);
 
-            // Ent. is one more key on the same schedule, with the same check before it, so it's
-            // never reached once typing has stopped partway.
+            // Each Ent. click is one more key on the same schedule, with the same check before it,
+            // so none is reached once typing has stopped partway.
             PointF[] keys = Enumerable.Repeat(layout.Backspace, ClearCount)
                 .Concat(searchText.Select(layout.KeyCenter))
-                .Concat(runSearch && !game.SearchTextMovesGameOn(searchText) ? new[] { layout.Enter } : new PointF[0])
+                .Concat(Enumerable.Repeat(layout.Enter, runSearch ? game.EntClicksToRunSearch(searchText) : 0))
                 .ToArray();
 
             // Schedule each click against the clock (click n at n intervals from the start)

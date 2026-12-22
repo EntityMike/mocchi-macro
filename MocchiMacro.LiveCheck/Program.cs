@@ -3,25 +3,29 @@
 // games it checks where each click lands, ending with a run over every key on each keyboard. On
 // MR2 DX it also types into the fake game window moved partway through, minimized before Go, and
 // at two sizes other than the reference one, 1280x720 and 1440x900 (with black bars), which the
-// typist must follow and scale to. Along the way it checks the mascot's animations frame by frame,
-// that every frame is drawn crisp, the status line after each kind of Go, the startup message when
-// the hotkey is taken, that typing takes about as long as its clicks, and that the window stays
-// responsive.
+// typist must follow and scale to. All those runs keep Run search off. Then, with Run search on,
+// it checks in each game that a short search text's clicks end on Ent., twice on END in MR1 DX,
+// and that a 12-character one ends on END once in MR1 DX but clicks no Ent. in MR2 DX, whose
+// 12th character moves the game on by itself. Along the way it checks the mascot's animations
+// frame by frame, that every frame is drawn crisp, the status line after each kind of Go, the
+// Run search checkbox's label in each game, the startup message when the hotkey is taken, that
+// typing takes about as long as its clicks, and that the window stays responsive.
 //
 // It takes over the mouse for about two minutes, so it's run by hand, not with the tests:
 //   dotnet build mocchi-macro.slnx
 //   MocchiMacro.LiveCheck/bin/Debug/net48/MocchiMacro.LiveCheck.exe
 // Watch the cursor land on each key, or look afterward at the pictures it saves in live-check-output
 // next to the .exe: red rings are clicks, and the blue ring is where the layout puts Ent. (END in
-// MR1 DX), which no Go clicks. It exits with 0 if everything passed.
+// MR1 DX), which only the Run search runs click. It exits with 0 if everything passed.
 //
-// It can't show that the game accepts the clicks: the fake game window only records them. And the
-// expected click positions come from the tool's own layouts, so the screenshot under the marks is
-// what shows those layouts match the game. The fake game window puts its picture between black
-// bars the way the game is thought to in fullscreen, so the 1440x900 run can't show the game does.
-// It moves between two clicks, never during one's settle, when no typist could follow. And Go is
-// pressed with the tool in front, as a click on it would leave it, so the minimized run doesn't
-// show the hotkey restoring a game from behind another program.
+// It can't show that the game accepts the clicks: the fake game window only records them, so
+// whether the game takes an Ent. click so soon after the last key is for a check in the game.
+// And the expected click positions come from the tool's own layouts, so the screenshot under the
+// marks is what shows those layouts match the game. The fake game window puts its picture between
+// black bars the way the game is thought to in fullscreen, so the 1440x900 run can't show the
+// game does. It moves between two clicks, never during one's settle, when no typist could follow.
+// And Go is pressed with the tool in front, as a click on it would leave it, so the minimized run
+// doesn't show the hotkey restoring a game from behind another program.
 
 using System;
 using System.Collections.Generic;
@@ -38,6 +42,9 @@ namespace MocchiMacro.LiveCheck
     {
         // 12 characters, so typing ends the way a full name does, with keys from all over each keyboard.
         const string SearchText = "Mocchi+Tiger";
+
+        // Short of 12 characters, so the game is still on the monster field when typing ends.
+        const string ShortSearchText = "Mocchi";
 
         // The typist waits this long for the game to settle, and the last click takes this long.
         const int TypistStartMs = 500, LastClickMs = 100;
@@ -94,6 +101,9 @@ namespace MocchiMacro.LiveCheck
                 Console.WriteLine("Display scaling: " + tool.Dpi * 100 / 96 + "%");
                 tool.SaveScreenshot(Path.Combine(OutputFolder, "tool-window.png"));
                 tool.SelectGame(Game.Mr2Dx);
+
+                // Off for every run but the Run search ones, whatever this copy of the tool saved last.
+                tool.SetRunSearch(false);
                 var watcher = new MascotWatcher(tool);
 
                 CheckIdleWithStartupMessage(tool, watcher);
@@ -102,6 +112,7 @@ namespace MocchiMacro.LiveCheck
                     UnregisterHotKey(IntPtr.Zero, HotkeyId);
                 }
 
+                CheckRunSearchLabels(tool);
                 CheckEmptyBox(tool, watcher);
                 CheckGameNotFound(tool, watcher, Game.Mr2Dx);
 
@@ -111,7 +122,7 @@ namespace MocchiMacro.LiveCheck
                     Console.WriteLine("Go on MR2 DX at 5 keys/s");
                     // Watched long enough for the hold to end and the emoticon to pop up once.
                     CheckGoRun(tool, watcher, fake, Game.Mr2Dx, typingRate: 5,
-                        watchAfterMs: MascotAnimation.SuccessToIdleMs + MascotAnimation.IdleLoopMs);
+                        watchAfterMs: MascotAnimation.SuccessToIdleMs + MascotAnimation.IdleLoopMs, statusSays: "moved on");
                     fake.SaveMarkedPicture(Path.Combine(OutputFolder, "mr2-clicks.png"));
 
                     CheckMovedDuringTyping(tool, fake, Game.Mr2Dx);
@@ -130,12 +141,19 @@ namespace MocchiMacro.LiveCheck
                 {
                     Console.WriteLine();
                     Console.WriteLine("Go on MR1 DX at 3 keys/s");
-                    CheckGoRun(tool, watcher, fake, Game.Mr1Dx, typingRate: 3, watchAfterMs: 1000);
+                    // The 12th character only moves MR1 DX's cursor onto END, which is left to the organizer.
+                    CheckGoRun(tool, watcher, fake, Game.Mr1Dx, typingRate: 3, watchAfterMs: 1000, statusSays: "press END");
                     fake.SaveMarkedPicture(Path.Combine(OutputFolder, "mr1-clicks.png"));
                 }
 
                 CheckWholeKeyboard(tool, Game.Mr2Dx, "mr2-whole-keyboard.png");
                 CheckWholeKeyboard(tool, Game.Mr1Dx, "mr1-whole-keyboard.png");
+
+                // MR2 DX's 12th character moves the game on by itself, so Ent. would land on the
+                // next screen. In MR1 DX a first click on END only moves the cursor onto it, so it
+                // takes two, but the 12th character moves the cursor there, leaving one.
+                CheckRunSearch(tool, Game.Mr2Dx, entClicksAfterShort: 1, entClicksAfterTwelve: 0, picturePrefix: "mr2-run-search");
+                CheckRunSearch(tool, Game.Mr1Dx, entClicksAfterShort: 2, entClicksAfterTwelve: 1, picturePrefix: "mr1-run-search");
 
                 Console.WriteLine();
                 Check(watcher.UnknownFrames == 0, "Every frame matched its art exactly, so it's crisp (" + watcher.UnknownFrames + " didn't)");
@@ -166,6 +184,17 @@ namespace MocchiMacro.LiveCheck
                 "The face pops up and blinks about every 6 s");
         }
 
+        // Ends with MR2 DX selected.
+        static void CheckRunSearchLabels(ToolWindow tool)
+        {
+            Console.WriteLine();
+            Console.WriteLine("The Run search checkbox's label");
+            tool.SelectGame(Game.Mr1Dx);
+            Check(tool.RunSearchLabel == "Press END after", "With MR1 DX: " + tool.RunSearchLabel);
+            tool.SelectGame(Game.Mr2Dx);
+            Check(tool.RunSearchLabel == "Press Ent. after", "With MR2 DX: " + tool.RunSearchLabel);
+        }
+
         static void CheckEmptyBox(ToolWindow tool, MascotWatcher watcher)
         {
             Console.WriteLine();
@@ -193,8 +222,9 @@ namespace MocchiMacro.LiveCheck
             CheckReaction(timeline, "error-1", mascot => mascot.PlayError(0), watchMs);
         }
 
+        // statusSays is a part of the Done message, which says whether the game moved on.
         static void CheckGoRun(ToolWindow tool, MascotWatcher watcher, FakeGameWindow fake, Game game,
-            int typingRate, int watchAfterMs)
+            int typingRate, int watchAfterMs, string statusSays)
         {
             tool.SetSearchText(SearchText);
             tool.SetTypingRate(typingRate);
@@ -237,7 +267,7 @@ namespace MocchiMacro.LiveCheck
             CheckTypingLoop(typing, typingEndMs);
             CheckReaction(after, "success-1", mascot => mascot.PlaySuccess(0), goBackMs + watchAfterMs);
 
-            Check(tool.Status.StartsWith("Done"), "Status: " + tool.Status);
+            Check(tool.Status.StartsWith("Done") && tool.Status.Contains(statusSays), "Status: " + tool.Status);
             CheckClicks(fake.Clicks, ExpectedClicks(fake, game, SearchText));
         }
 
@@ -276,25 +306,64 @@ namespace MocchiMacro.LiveCheck
         }
 
         // A Go on the fake keyboard, checked by its status line and where its clicks land, with no
-        // mascot watching. beforeGo runs once the clicks are cleared, just before Go is pressed.
+        // mascot watching.
         static void CheckGoLands(ToolWindow tool, FakeGameWindow fake, Game game, int typingRate, Action beforeGo = null)
         {
-            tool.SetSearchText(SearchText);
+            Go(tool, fake, SearchText, typingRate, beforeGo);
+            Check(tool.Status.StartsWith("Done"), "Status: " + tool.Status);
+            CheckClicks(fake.Clicks, ExpectedClicks(fake, game, SearchText));
+        }
+
+        // Run search on, in a fake game window of its own: first a short search text, then a
+        // 12-character one, each of whose clicks must end with Ent. (the blue ring) clicked as many
+        // times as the game needs to run the search, which may be none. Either way the game has
+        // moved on once Go is done, and the status line must say so. Run search is off again after.
+        static void CheckRunSearch(ToolWindow tool, Game game, int entClicksAfterShort, int entClicksAfterTwelve, string picturePrefix)
+        {
+            tool.SelectGame(game);
+            tool.SetRunSearch(true);
+            using (var fake = FakeGameWindow.Open(game, tool))
+            {
+                CheckRunSearchGo(tool, fake, game, ShortSearchText, entClicksAfterShort);
+                fake.SaveMarkedPicture(Path.Combine(OutputFolder, picturePrefix + "-short.png"));
+                CheckRunSearchGo(tool, fake, game, SearchText, entClicksAfterTwelve);
+                fake.SaveMarkedPicture(Path.Combine(OutputFolder, picturePrefix + "-12.png"));
+            }
+
+            tool.SetRunSearch(false);
+        }
+
+        // At 5 keys/s, so a person can see whether the last clicks land on Ent.
+        static void CheckRunSearchGo(ToolWindow tool, FakeGameWindow fake, Game game, string searchText, int entClicks)
+        {
+            Console.WriteLine();
+            Console.WriteLine("Run search on " + game.Name + " with " + searchText.Length + " characters, then "
+                + entClicks + " click" + (entClicks == 1 ? "" : "s") + " on " + game.EntKeyLabel);
+            Go(tool, fake, searchText, typingRate: 5);
+            Check(tool.Status.StartsWith("Done") && tool.Status.Contains("moved on"), "Status: " + tool.Status);
+
+            IEnumerable<PointF> expected = ExpectedClicks(fake, game, searchText)
+                .Concat(Enumerable.Repeat(fake.ToPicture(game.Layout.Enter), entClicks));
+            CheckClicks(fake.Clicks, expected);
+        }
+
+        // One Go on the fake keyboard, waited out. beforeGo runs once the clicks are cleared, just
+        // before Go is pressed.
+        static void Go(ToolWindow tool, FakeGameWindow fake, string searchText, int typingRate, Action beforeGo = null)
+        {
+            tool.SetSearchText(searchText);
             tool.SetTypingRate(typingRate);
             fake.ClearClicks();
             beforeGo?.Invoke();
             tool.PressGo();
             tool.WaitForGoDisabled();
             tool.WaitForGoEnabled();
-
-            Check(tool.Status.StartsWith("Done"), "Status: " + tool.Status);
-            CheckClicks(fake.Clicks, ExpectedClicks(fake, game, SearchText));
         }
 
         // Every key a search text can use, over as many Go runs as the box's limit takes. The marks
-        // build up over the runs, so the saved picture shows every key clicked. It can't include
-        // Ent., which the typist never clicks, so the organizer can check the text first; the
-        // picture's blue ring shows where Ent. would be instead.
+        // build up over the runs, so the saved picture shows every key clicked. Run search is off,
+        // so that's every key but Ent., which the Run search runs click; the picture's blue ring
+        // shows where it is.
         static void CheckWholeKeyboard(ToolWindow tool, Game game, string pictureName)
         {
             const int typingRate = 10;

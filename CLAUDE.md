@@ -53,13 +53,13 @@ The icon is the one piece that's generated. To change it, re-export `art/icon/ic
 
 `Typist` holds all the typing logic and reaches the game only through `IGamePort`. `User32GamePort` is the real one (user32.dll calls); `FakeGamePort` in the tests records clicks against a virtual clock, so the typist tests need no game and no real time. Anything that needs the window, mouse, or clock goes through the port, including waiting: `Typist` must never sleep or read time itself.
 
-One Go: refuse text the keyboard can't type, find the game window by title, restore it if minimized, bring it to the front and confirm it got there, click BS 12 times to clear the monster field, then click each key. With Run search on, it then clicks Ent. as one more key on the same schedule, unless the search text has already moved the game on by itself (`Game.SearchTextMovesGameOn`: 12 characters in MR2 DX; MR1 DX's 12th character only moves the cursor onto END). With Run search off, it never clicks Ent. Clicks are scheduled against the clock rather than by fixed gaps, and the client area is re-read before every click so typing follows a moved window.
+One Go: refuse text the keyboard can't type, find the game window by title, restore it if minimized, bring it to the front and confirm it got there, click BS 12 times to clear the monster field, then click each key. With Run search on, it then clicks Ent. on the same schedule, as many times as `Game.EntClicksToRunSearch` says: none once the search text has moved the game on by itself (12 characters in MR2 DX), and twice in MR1 DX, where a first click on END only moves the cursor onto it, unless the 12th character already put the cursor there. With Run search off, it never clicks Ent. Clicks are scheduled against the clock rather than by fixed gaps, and the client area is re-read before every click so typing follows a moved window.
 
 ### Key positions: one reference size
 
 `KeyboardLayout` holds each game's key centers as measured in a 1600×900 picture (the screenshots in `docs/screenshots/`). `Typist` scales them to whatever the game window is now: it first finds the 16:9 picture inside the client area (fullscreen on a non-16:9 monitor has black bars), then scales into it. Layouts never hold screen coordinates.
 
-`Game` ties a game's dropdown name, window title (`MF` / `MF2`), layout, Ent. key label, and what its 12th character does together. Adding a game means a new `Game` and a new layout, nothing else.
+`Game` ties a game's dropdown name, window title (`MF` / `MF2`), layout, Ent. key label, what its 12th character does, and how many clicks its Ent. takes together. Adding a game means a new `Game` and a new layout, nothing else.
 
 Stand-ins (`@` for ○ and so on) are swapped by the search text box in `MainWindow`, not by `Typist`. `Typist` only ever sees characters that have keys, and refuses anything else as a guard.
 

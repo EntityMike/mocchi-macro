@@ -373,24 +373,28 @@ namespace MocchiMacro.Tests
         }
 
         // Ent. is END in MR1 DX, below the grid, and Ent. in MR2 DX, one row below BS, at their
-        // measured positions in the 1600x900 screenshots.
+        // measured positions in the 1600x900 screenshots. MR1 DX's END takes two clicks: the
+        // first only moves the game's cursor onto it.
         [TestMethod]
-        [DataRow("MR1 DX", 1242, 710)]
-        [DataRow("MR2 DX", 1198, 727)]
-        public void WithRunSearchOnEntIsClickedAtItsMeasuredPositionOneIntervalAfterTheLastKey(string gameName, int entX, int entY)
+        [DataRow("MR1 DX", 1242, 710, 2)]
+        [DataRow("MR2 DX", 1198, 727, 1)]
+        public void WithRunSearchOnEntIsClickedAtItsMeasuredPositionOneIntervalAfterTheLastKey(string gameName, int entX, int entY, int entClicks)
         {
             var game = new FakeGamePort();
 
             TypingOutcome outcome = new Typist(game, GameNamed(gameName)).Type("Mocchi", 10, runSearch: true);
 
-            // 12 BS clicks, 6 keys, then Ent.
+            // 12 BS clicks, 6 keys, then Ent. as many times as it takes, each one interval on.
             Assert.AreEqual(TypingOutcome.Done, outcome);
-            Assert.AreEqual(19, game.Clicks.Count);
-            Assert.AreEqual(new Point(entX, entY), game.Clicks[18].Point);
-            Assert.AreEqual(100, game.Clicks[18].AtMs - game.Clicks[17].AtMs);
+            Assert.AreEqual(18 + entClicks, game.Clicks.Count);
+            for (int n = 18; n < game.Clicks.Count; n++)
+            {
+                Assert.AreEqual(new Point(entX, entY), game.Clicks[n].Point);
+                Assert.AreEqual(100, game.Clicks[n].AtMs - game.Clicks[n - 1].AtMs);
+            }
         }
 
-        // MR1 DX's 12th character only moves the cursor onto END, so END is still clicked. MR2
+        // MR1 DX's 12th character moves the cursor onto END, so END is still clicked, once. MR2
         // DX's moves the game on to the next screen, where a click at Ent.'s spot would land.
         [TestMethod]
         public void WithRunSearchOnAndTwelveCharactersMr1DxClicksEndLast()

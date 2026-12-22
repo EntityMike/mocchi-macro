@@ -19,7 +19,7 @@ namespace MocchiMacro.LiveCheck
 
         readonly Process process;
         readonly IntPtr window;
-        IntPtr mascot, goButton, searchBox, typingRateBox, statusLabel, gameBox;
+        IntPtr mascot, goButton, searchBox, typingRateBox, statusLabel, gameBox, runSearchBox;
 
         ToolWindow(Process process, IntPtr window)
         {
@@ -43,7 +43,10 @@ namespace MocchiMacro.LiveCheck
         }
 
         // WinForms names its window classes after what's in them only loosely, but these parts hold:
-        // the mascot is the one control at the mascot's size, and the status line is the tallest label.
+        // the mascot is the one control at the mascot's size, the status line is the tallest label,
+        // and the Run search checkbox is the one button that calls itself a checkbox. WinForms draws
+        // its own buttons, so Windows sees them all as plain buttons; only their accessibility
+        // information, which screen readers use, tells them apart.
         void FindControls()
         {
             var editBoxes = new List<IntPtr>();
@@ -55,6 +58,11 @@ namespace MocchiMacro.LiveCheck
                 if (className.Contains("BUTTON") && TextOf(child) == "Go")
                 {
                     goButton = child;
+                }
+
+                if (className.Contains("BUTTON") && (int)AccessibleOf(child).get_accRole(ChildSelf) == ROLE_SYSTEM_CHECKBUTTON)
+                {
+                    runSearchBox = child;
                 }
 
                 if (className.Contains("EDIT"))
@@ -83,6 +91,11 @@ namespace MocchiMacro.LiveCheck
             if (mascot == IntPtr.Zero)
             {
                 throw new InvalidOperationException("There's no control at the mascot's fixed size of " + MascotSize + " px.");
+            }
+
+            if (runSearchBox == IntPtr.Zero)
+            {
+                throw new InvalidOperationException("There's no Run search checkbox.");
             }
 
             // The search text box is much wider than the typing rate box's edit part.
@@ -122,13 +135,35 @@ namespace MocchiMacro.LiveCheck
 
         public void SetTypingRate(int keysPerSecond) => SendMessage(typingRateBox, WM_SETTEXT, IntPtr.Zero, keysPerSecond.ToString());
 
+        public string RunSearchLabel => TextOf(runSearchBox);
+
+        // Read through accessibility, since Windows doesn't keep the check of a button WinForms draws.
+        public bool RunSearchTicked => ((int)AccessibleOf(runSearchBox).get_accState(ChildSelf) & STATE_SYSTEM_CHECKED) != 0;
+
+        // Clicked, as a person would, only when it's the other way, so the window hears of the
+        // change as it would from them. Sent, not posted, so it's ticked once this returns.
+        public void SetRunSearch(bool on)
+        {
+            if (RunSearchTicked != on)
+            {
+                SendMessage(runSearchBox, BM_CLICK, IntPtr.Zero, IntPtr.Zero);
+            }
+
+            if (RunSearchTicked != on)
+            {
+                throw new InvalidOperationException("The Run search checkbox didn't " + (on ? "tick." : "untick."));
+            }
+        }
+
         // Setting the selection from outside raises no event, so the box's owner is told as a real
-        // pick would tell it. The dropdown lists the games in Game.All's order.
+        // pick would tell it. The dropdown lists the games in Game.All's order. The message holds
+        // the box's ID in its low 16 bits, and WinForms' IDs are often wider, so the ID is cut to
+        // fit. Otherwise its high bits would overwrite the notification, and the window wouldn't hear.
         public void SelectGame(Game game)
         {
             int index = Game.All.ToList().IndexOf(game);
             SendMessage(gameBox, CB_SETCURSEL, (IntPtr)index, IntPtr.Zero);
-            var selectionChanged = (IntPtr)((CBN_SELCHANGE << 16) | GetDlgCtrlID(gameBox));
+            var selectionChanged = (IntPtr)((CBN_SELCHANGE << 16) | (GetDlgCtrlID(gameBox) & 0xFFFF));
             SendMessage(GetParent(gameBox), WM_COMMAND, selectionChanged, gameBox);
         }
 
@@ -208,6 +243,15 @@ namespace MocchiMacro.LiveCheck
             return Rectangle.FromLTRB(rect.Left, rect.Top, rect.Right, rect.Bottom);
         }
 
+        // Asked afresh each time rather than kept, since what comes back can only be used on the
+        // thread that asked for it.
+        static IAccessible AccessibleOf(IntPtr control)
+        {
+            Guid interfaceId = typeof(IAccessible).GUID;
+            Marshal.ThrowExceptionForHR(AccessibleObjectFromWindow(control, OBJID_CLIENT, ref interfaceId, out IAccessible accessible));
+            return accessible;
+        }
+
         // ---- Win32 interop (user32.dll) ----
 
         [StructLayout(LayoutKind.Sequential)]
@@ -233,5 +277,32 @@ namespace MocchiMacro.LiveCheck
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr SendMessage(IntPtr control, int message, IntPtr wParam, StringBuilder lParam);
         [DllImport("user32.dll")] static extern IntPtr SendMessageTimeout(IntPtr control, int message, IntPtr wParam, IntPtr lParam, uint flags, uint timeoutMs, out IntPtr result);
         [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr window, IntPtr insertAfter, int left, int top, int width, int height, uint flags);
-        [DllImport("user32.dll")] static extern bool PrintWindow(IntPtr window, IntPtr deviceContext, uint flags);    }
+        [DllImport("user32.dll")] static extern bool PrintWindow(IntPtr window, IntPtr deviceContext, uint flags);
+
+        // ---- Accessibility interop (oleacc.dll) ----
+
+        // Asks about a control itself rather than a part of it.
+        static readonly object ChildSelf = 0;
+
+        const uint OBJID_CLIENT = 0xFFFFFFFC;
+        const int ROLE_SYSTEM_CHECKBUTTON = 0x2C, STATE_SYSTEM_CHECKED = 0x10;
+
+        [DllImport("oleacc.dll")] static extern int AccessibleObjectFromWindow(IntPtr control, uint objectId, ref Guid interfaceId, out IAccessible accessible);
+
+        // Windows' IAccessible, declared here rather than taken from the framework's Accessibility
+        // assembly. Calls go by a method's place in the interface, so it's declared only as far as
+        // accState, the last one used; the ones before it hold their places.
+        [ComImport, Guid("618736E0-3C3D-11CF-810C-00AA00389B71"), InterfaceType(ComInterfaceType.InterfaceIsDual)]
+        interface IAccessible
+        {
+            [return: MarshalAs(UnmanagedType.IDispatch)] object get_accParent();
+            int get_accChildCount();
+            [return: MarshalAs(UnmanagedType.IDispatch)] object get_accChild(object childId);
+            string get_accName(object childId);
+            string get_accValue(object childId);
+            string get_accDescription(object childId);
+            object get_accRole(object childId);
+            object get_accState(object childId);
+        }
+    }
 }

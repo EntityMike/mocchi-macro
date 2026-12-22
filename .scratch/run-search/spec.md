@@ -1,6 +1,6 @@
 # Run search: an option to click Ent. after the search text
 
-Status: ready-for-agent
+Status: resolved
 
 ## Problem Statement
 
@@ -76,3 +76,4 @@ The status line keeps its two Done messages, but picks between them by whether t
 
 - Decided in a grilling session on 2026-12-19. `GLOSSARY.md` gained **Run search** then, and its **Monster field** entry was corrected: the 12th character moves the game on in MR2 DX only.
 - Earlier specs (main-window, mr1-support) kept Ent. in the layouts "so a later ticket can use it." This is that ticket.
+- Changed on 2026-12-21, after the hand check in ticket 02: MR1 DX's END takes two clicks, since a first click only moves the game's cursor onto it. So Run search clicks END twice in MR1 DX, or once after 12 characters, which leave the cursor on END. `Game` answers how many Ent. clicks a search text needs. No pause was needed.

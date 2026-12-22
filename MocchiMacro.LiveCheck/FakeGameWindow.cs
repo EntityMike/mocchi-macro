@@ -3,8 +3,8 @@
 // reference size unless it's opened at another, and then it draws the screenshot the way the game
 // draws its picture: scaled into the largest 16:9 area that fits, centered between black bars.
 // It marks and records where each click lands, and does nothing else with it. It also marks, in
-// blue, where the layout puts Ent. (END in MR1 DX), which the typist never clicks, so a person can
-// see by eye whether that position sits on the key.
+// blue, where the layout puts Ent. (END in MR1 DX), so a person can see by eye whether that
+// position sits on the key, and whether a Go with Run search on ends with a click there.
 // It stays on top of everything, so the typist's clicks can't reach another program.
 
 using System;
@@ -27,6 +27,10 @@ namespace MocchiMacro.LiveCheck
             new Rectangle(1, 26, KeyboardLayout.ReferenceWidth, KeyboardLayout.ReferenceHeight);
 
         const int MarkRadius = 12;
+
+        // Wider than a click's mark, so a click on Ent. shows as a red ring inside the blue one
+        // rather than covering it.
+        const int EnterMarkRadius = 20;
         const int ScreenMargin = 12;
 
         readonly Bitmap screenshot;
@@ -177,7 +181,7 @@ namespace MocchiMacro.LiveCheck
             graphics.DrawImage(screenshot, Picture, ClientAreaInScreenshot, GraphicsUnit.Pixel);
             using (var enterMark = new Pen(Color.Blue, 3))
             {
-                graphics.DrawEllipse(enterMark, enter.X - MarkRadius, enter.Y - MarkRadius, MarkRadius * 2, MarkRadius * 2);
+                graphics.DrawEllipse(enterMark, enter.X - EnterMarkRadius, enter.Y - EnterMarkRadius, EnterMarkRadius * 2, EnterMarkRadius * 2);
             }
 
             using (var mark = new Pen(Color.Red, 3))
