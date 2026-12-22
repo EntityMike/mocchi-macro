@@ -2,6 +2,17 @@
 
 What's changed in each release of Mocchi Macro, newest first.
 
+## 1.2.0
+
+The tool can now run the search for you.
+
+- A new checkbox, "Press Ent. after" ("Press END after" in MR1 DX), has the tool press Ent. once it has typed the search text. It's off until you check it, and the tool remembers it between runs.
+- Fixed: after a 12-character search text in MR1 DX, the status line said the game had moved on to the next screen when it was still waiting for END. It now says to press END.
+
+### Known issues
+
+- The tool finds the game window by its title alone, `MF` or `MF2`. Another window with the same title, such as File Explorer open on a folder named `MF2`, can get the clicks instead of the game.
+
 ## 1.1.0
 
 New art throughout.
@@ -10,10 +21,6 @@ New art throughout.
 - The About box has a new picture, which plays a short animation each time the box opens.
 - The footer band is now a row of keycaps, laid out differently each time the tool starts.
 - A new icon: an M keycap.
-
-### Known issues
-
-- The tool finds the game window by its title alone, `MF` or `MF2`. Another window with the same title, such as File Explorer open on a folder named `MF2`, can get the clicks instead of the game.
 
 ## 1.0.0
 

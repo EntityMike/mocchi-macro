@@ -87,7 +87,7 @@ When the tool starts, it asks GitHub once for the latest release. That's the onl
 
 ## Where settings are saved
 
-The tool saves your game and typing rate in `%LOCALAPPDATA%\MocchiMacro\` when you close it. A new release, or moving the .exe to another folder, starts over from the defaults: MR2 DX at 10 keys per second.
+The tool saves your game, your typing rate, and whether **Press Ent. after** is checked in `%LOCALAPPDATA%\MocchiMacro\` when you close it. A new release, or moving the .exe to another folder, starts over from the defaults: MR2 DX at 10 keys per second, with **Press Ent. after** unchecked.
 
 ## Thanks
 
